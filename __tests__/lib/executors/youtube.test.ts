@@ -5,6 +5,14 @@
 import { executeYouTube } from '@/lib/integrations/executors/youtube';
 import { ExecutionContext, IntegrationLogger } from '@/lib/integrations/types';
 import { YouTubeConfig } from '@/lib/integrations/definitions/youtube';
+import { db } from '@/lib/db';
+
+const mockDb = db as unknown as {
+  select: jest.Mock;
+  from: jest.Mock;
+  where: jest.Mock;
+  limit: jest.Mock;
+};
 
 // Mock database
 jest.mock('@/lib/db', () => ({
@@ -71,11 +79,10 @@ describe('executeYouTube', () => {
     mockPostComment.mockResolvedValue({ commentId: 'comment-123' });
 
     // Reset db mock to return an account
-    const { db } = require('@/lib/db');
-    db.select.mockReturnThis();
-    db.from.mockReturnThis();
-    db.where.mockReturnThis();
-    db.limit.mockResolvedValue([{ id: 'account-1', userId: 'user-1' }]);
+    mockDb.select.mockReturnThis();
+    mockDb.from.mockReturnThis();
+    mockDb.where.mockReturnThis();
+    mockDb.limit.mockResolvedValue([{ id: 'account-1', userId: 'user-1' }]);
   });
 
   it('fetches video data successfully', async () => {
@@ -104,8 +111,7 @@ describe('executeYouTube', () => {
   });
 
   it('returns error when no Google account connected', async () => {
-    const { db } = require('@/lib/db');
-    db.limit.mockResolvedValue([]);
+    mockDb.limit.mockResolvedValue([]);
 
     const config: YouTubeConfig = {
       mode: 'fetch',

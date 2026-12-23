@@ -2,6 +2,7 @@ import { Footer } from "@/components/Footer";
 import { getCanonicalSiteOrigin } from "@/lib/site";
 import Navigation from "@/components/Navigation"
 import Head from "next/head"
+import Link from "next/link"
 
 export default function Privacy() {
   return (
@@ -198,7 +199,7 @@ export default function Privacy() {
               <li>
                 <strong>Right to Deletion (Right to be Forgotten):</strong> You can request that we delete your
                 personal data. You can initiate account deletion from your{' '}
-                <a href="/settings" className="text-primary hover:underline">account settings page</a>.
+                <Link href="/settings" className="text-primary hover:underline">account settings page</Link>.
                 We will fulfill deletion requests within 30 days. Note: some data may be retained where required
                 by law (e.g., financial records for tax compliance).
               </li>
@@ -385,7 +386,7 @@ export default function Privacy() {
             <h2 className="text-2xl font-semibold mb-4 text-foreground">12. Account Deletion</h2>
             <p className="text-foreground leading-relaxed mb-4">
               You can delete your account at any time from your{' '}
-              <a href="/settings" className="text-primary hover:underline">account settings page</a>.
+              <Link href="/settings" className="text-primary hover:underline">account settings page</Link>.
               When you request account deletion:
             </p>
             <ul className="list-disc pl-6 space-y-2 text-foreground leading-relaxed">
@@ -508,12 +509,12 @@ export default function Privacy() {
               </li>
               <li><strong>Data Deletion Requests:</strong>{' '}
                 <a href="mailto:privacy@zeitflow.io" className="text-primary hover:underline">privacy@zeitflow.io</a> (or use the{' '}
-                <a href="/settings" className="text-primary hover:underline">account settings page</a>)
+                <Link href="/settings" className="text-primary hover:underline">account settings page</Link>)
               </li>
             </ul>
             <p className="text-foreground leading-relaxed mt-4">
               We aim to respond to all privacy-related inquiries within 30 days. You can also reach us
-              through our <a href="/contact" className="text-primary hover:underline">Contact page</a>.
+              through our <Link href="/contact" className="text-primary hover:underline">Contact page</Link>.
             </p>
           </section>
 

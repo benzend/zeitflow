@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { CANONICAL_SITE_ORIGIN, canonicalizeSiteOrigin } from "@/lib/site";
 import { CopyButton } from "@/components/CopyButton";
 import { Button } from "@/components/Button";
@@ -239,13 +240,13 @@ export default function GetStarted({ onCreateWorkflow }: GetStartedProps) {
             <Globe className="w-4 h-4 flex-shrink-0" />
             <span>
               Need more options?{" "}
-              <a
+              <Link
                 href="/connect"
                 className="text-primary hover:underline"
               >
                 See all client configs
                 <ArrowRight className="w-3 h-3 inline ml-0.5" />
-              </a>
+              </Link>
             </span>
           </div>
         </div>

@@ -48,33 +48,35 @@ import { executeGoogleDrive } from './google-drive';
 import { executeStripe } from './stripe';
 import { executeShopify } from './shopify';
 
+type IntegrationExecutor = (
+  config: unknown,
+  context: ExecutionContext
+) => Promise<IntegrationResult>;
+
 /**
  * Map of integration IDs to their executor functions
  */
-export const integrationExecutors: Record<
-  string,
-  (config: any, context: ExecutionContext) => Promise<IntegrationResult>
-> = {
-  email: executeEmail,
-  slack: executeSlack,
-  sms: executeSMS,
-  telegram: executeTelegram,
-  condition: executeCondition,
-  youtube: executeYouTube,
-  discord: executeDiscord,
-  http_request: executeHttpRequest,
-  google_sheets: executeGoogleSheets,
-  github: executeGitHub,
-  notion: executeNotion,
-  airtable: executeAirtable,
-  whatsapp: executeWhatsApp,
-  jira: executeJira,
-  hubspot: executeHubSpot,
-  webhook: executeWebhook,
-  linear: executeLinear,
-  google_drive: executeGoogleDrive,
-  stripe: executeStripe,
-  shopify: executeShopify,
+export const integrationExecutors: Record<string, IntegrationExecutor> = {
+  email: executeEmail as IntegrationExecutor,
+  slack: executeSlack as IntegrationExecutor,
+  sms: executeSMS as IntegrationExecutor,
+  telegram: executeTelegram as IntegrationExecutor,
+  condition: executeCondition as IntegrationExecutor,
+  youtube: executeYouTube as IntegrationExecutor,
+  discord: executeDiscord as IntegrationExecutor,
+  http_request: executeHttpRequest as IntegrationExecutor,
+  google_sheets: executeGoogleSheets as IntegrationExecutor,
+  github: executeGitHub as IntegrationExecutor,
+  notion: executeNotion as IntegrationExecutor,
+  airtable: executeAirtable as IntegrationExecutor,
+  whatsapp: executeWhatsApp as IntegrationExecutor,
+  jira: executeJira as IntegrationExecutor,
+  hubspot: executeHubSpot as IntegrationExecutor,
+  webhook: executeWebhook as IntegrationExecutor,
+  linear: executeLinear as IntegrationExecutor,
+  google_drive: executeGoogleDrive as IntegrationExecutor,
+  stripe: executeStripe as IntegrationExecutor,
+  shopify: executeShopify as IntegrationExecutor,
 };
 
 /**
@@ -82,6 +84,6 @@ export const integrationExecutors: Record<
  */
 export function getIntegrationExecutor(
   integrationId: string
-): ((config: any, context: ExecutionContext) => Promise<IntegrationResult>) | undefined {
+): IntegrationExecutor | undefined {
   return integrationExecutors[integrationId];
 }

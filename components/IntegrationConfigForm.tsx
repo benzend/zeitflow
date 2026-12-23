@@ -213,12 +213,15 @@ function FieldRenderer({
     case 'select': {
       // Use serverData if requiresServerData is set, otherwise use static options
       const options = fieldConfig.requiresServerData
-        ? (serverData || []).map((item: any) => ({
-            value: String(item.id),
-            label: item.name
-              ? `${item.name}${item.teamName ? ` (${item.teamName})` : ''}`
-              : String(item.id),
-          }))
+        ? (serverData || []).map((item) => {
+            const option = item as { id?: unknown; name?: unknown; teamName?: unknown };
+            return {
+              value: String(option.id),
+              label: option.name
+                ? `${option.name}${option.teamName ? ` (${option.teamName})` : ''}`
+                : String(option.id),
+            };
+          })
         : fieldConfig.options || [];
 
       return (

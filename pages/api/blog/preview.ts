@@ -11,7 +11,7 @@ import { GODMODE_EMAILS } from '@/lib/constants';
 type ResponseData = {
   success: boolean;
   message: string;
-  post?: any;
+  post?: unknown;
 };
 
 export default async function handler(

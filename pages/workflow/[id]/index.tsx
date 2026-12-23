@@ -227,8 +227,9 @@ export default function WorkflowBuilderPage() {
       }
 
       // Success - modal will close automatically
-    } catch (err: any) {
-      throw new Error(err.message || 'Failed to save template');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : (typeof err === 'object' && err !== null && 'message' in err ? String((err as { message: unknown }).message) : '');
+      throw new Error(message || 'Failed to save template');
     }
   };
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Button } from './Button';
 
 export default function QuickRegister() {
@@ -18,7 +19,7 @@ export default function QuickRegister() {
     <div className="space-y-4 w-full md:px-8">
       <form onSubmit={handleEmailSubmit} className="space-y-4">
         <div>
-          Try it while it's in beta
+          Try it while it&apos;s in beta
           <input
             type="email"
             value={email}
@@ -43,30 +44,30 @@ export default function QuickRegister() {
       <div className="text-center">
         <p className="text-sm text-text-muted">
           Already have an account?{' '}
-          <a 
+          <Link 
             href="/auth/signin" 
             className="text-primary hover:text-primary/80 transition-colors duration-200 font-medium"
           >
             Log In
-          </a>
+          </Link>
         </p>
       </div>
       
       <p className="text-xs text-text-muted text-center">
         By signing up, you agree to our{' '}
-        <a 
+        <Link 
           href="/terms" 
           className="text-primary hover:text-primary/80 transition-colors duration-200"
         >
           terms
-        </a>
+        </Link>
         {' '}and{' '}
-        <a 
+        <Link 
           href="/privacy" 
           className="text-primary hover:text-primary/80 transition-colors duration-200"
         >
           privacy policy
-        </a>
+        </Link>
       </p>
     </div>
   );

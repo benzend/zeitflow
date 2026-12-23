@@ -3,6 +3,7 @@ import { Footer } from "@/components/Footer";
 import { getCanonicalSiteOrigin } from "@/lib/site";
 import Navigation from "@/components/Navigation"
 import Head from "next/head"
+import Link from "next/link"
 
 export default function Terms() {
   return (
@@ -110,7 +111,7 @@ export default function Terms() {
                 <p className="text-foreground leading-relaxed">
                   We do not use Your Content or Output to train, fine-tune, or improve any AI models. Your
                   data is processed solely to fulfill your requests and is handled in accordance with our{' '}
-                  <a href="/privacy" className="text-primary hover:underline">Privacy Policy</a>.
+                  <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.
                 </p>
               </div>
             </div>
@@ -458,7 +459,7 @@ export default function Terms() {
                 <p className="text-foreground leading-relaxed mb-3">
                   If you believe that content on the Service infringes your copyright, you may submit a
                   DMCA takedown notice using our{' '}
-                  <a href="/report" className="text-primary hover:underline">Report Content form</a> or
+                  <Link href="/report" className="text-primary hover:underline">Report Content form</Link> or
                   by emailing our designated agent at{' '}
                   <a href="mailto:legal@zeitflow.io" className="text-primary hover:underline">legal@zeitflow.io</a>.
                   Your notice must include:
@@ -572,7 +573,7 @@ export default function Terms() {
             <p className="text-foreground leading-relaxed mt-4">
               You may terminate your account at any time through the account settings page. Upon termination,
               your right to use the Service ceases immediately. We will delete your account data in accordance
-              with our <a href="/privacy" className="text-primary hover:underline">Privacy Policy</a>.
+              with our <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.
             </p>
           </section>
 
@@ -664,7 +665,7 @@ export default function Terms() {
               <li><strong>We do not use your data for advertising.</strong> Your prompts, workflows, and personal information are not used for ad targeting.</li>
               <li><strong>We do not train AI models on your data.</strong> Your Content and Output are not used to train, fine-tune, or improve any AI models.</li>
               <li>For full details on how we collect, use, and protect your data, please review our{' '}
-                <a href="/privacy" className="text-primary hover:underline">Privacy Policy</a>.
+                <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.
               </li>
             </ul>
           </section>
@@ -688,7 +689,7 @@ export default function Terms() {
             </ul>
             <p className="text-foreground leading-relaxed mt-4">
               You can also reach us through our{' '}
-              <a href="/contact" className="text-primary hover:underline">Contact page</a>.
+              <Link href="/contact" className="text-primary hover:underline">Contact page</Link>.
             </p>
           </section>
 

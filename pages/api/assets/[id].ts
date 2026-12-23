@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/pages/api/auth/[...nextauth]';
 import { isRateLimited } from '@/lib/rate-limit';
 import { db } from '@/lib/db';
-import { assetsTable } from '@/schema';
+import { assetsTable, InsertAsset } from '@/schema';
 import { eq } from 'drizzle-orm';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -73,7 +73,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Update asset metadata
       const { altText, description, tags } = req.body;
 
-      const updateData: any = {};
+      const updateData: Partial<InsertAsset> = {};
       if (altText !== undefined) updateData.altText = altText;
       if (description !== undefined) updateData.description = description;
       if (tags !== undefined) updateData.tags = tags ? JSON.stringify(tags) : null;

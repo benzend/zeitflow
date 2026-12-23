@@ -40,8 +40,7 @@ export class WorkflowBuilder {
 
 export type EntryType = 'endpoint' | 'form' | 'manual' | 'cron' | 'webhook';
 
-interface EntryConfig {
-}
+type EntryConfig = Record<string, never>;
 
 class ConfigureEntriesWorkflowBuilder {
   private _config: EntryConfig;

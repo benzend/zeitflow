@@ -41,6 +41,7 @@ jest.mock('@/lib/rate-limit', () => ({
 import { createRequest, createResponse } from 'node-mocks-http';
 import { NextApiRequest, NextApiResponse } from 'next';
 import handler from '@/pages/api/subscribe';
+import { isRateLimited } from '@/lib/rate-limit';
 
 describe('/api/subscribe', () => {
   beforeEach(() => {
@@ -102,8 +103,7 @@ describe('/api/subscribe', () => {
   });
 
   it('handles rate limiting', async () => {
-    const { isRateLimited } = require('@/lib/rate-limit');
-    isRateLimited.mockResolvedValue(true);
+    (isRateLimited as jest.Mock).mockResolvedValue(true);
 
     const req = createRequest<NextApiRequest>({
       method: 'POST',
