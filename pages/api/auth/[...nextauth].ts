@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm'
 import bcrypt from 'bcryptjs'
 import { sendMagicLinkEmail } from '@/lib/email'
 import { encrypt } from '@/lib/encryption'
+import { GOOGLE_SIGN_IN_SCOPES, persistGoogleAccountTokens } from '@/lib/google-oauth'
 
 // Wrap the DrizzleAdapter to encrypt OAuth tokens before they are stored
 function createEncryptedAdapter() {
@@ -41,9 +42,10 @@ export const authOptions: NextAuthOptions = {
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
       authorization: {
         params: {
-          scope: 'openid email profile',
+          scope: GOOGLE_SIGN_IN_SCOPES,
           access_type: 'offline',
           prompt: 'consent',
+          include_granted_scopes: 'true',
         },
       },
     }),
@@ -116,6 +118,16 @@ export const authOptions: NextAuthOptions = {
         token.uid = user.id;
       }
       return token;
+    },
+  },
+  events: {
+    async signIn({ account }) {
+      try {
+        await persistGoogleAccountTokens(account);
+      } catch (error) {
+        // Token persistence must not block sign-in for credentials, email, or Google.
+        console.error('Failed to persist Google account tokens:', error);
+      }
     },
   },
   session: {
