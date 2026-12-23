@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../auth/[...nextauth]';
 import { db } from '@/lib/db';
-import { blogPostsTable, usersTable, SelectBlogPost } from '@/schema';
+import { blogPostsTable, usersTable, SelectBlogPost, InsertBlogPost } from '@/schema';
 import { isRateLimited } from '@/lib/rate-limit';
 import { isAdmin } from '@/lib/admin';
 import { eq, desc, and, like } from 'drizzle-orm';
@@ -23,8 +23,8 @@ const blogPostSchema = z.object({
 type ResponseData = {
   success: boolean;
   message: string;
-  post?: SelectBlogPost;
-  posts?: any[];
+  post?: SelectBlogPost | unknown;
+  posts?: unknown[];
   total?: number;
 };
 
@@ -132,7 +132,7 @@ async function handleGet(req: NextApiRequest, res: NextApiResponse<ResponseData>
       createdAt: post.createdAt?.toISOString(),
       updatedAt: post.updatedAt?.toISOString(),
       publishedAt: post.publishedAt?.toISOString() || null,
-    } as any;
+    };
 
     return res.status(200).json({
       success: true,
@@ -278,7 +278,7 @@ async function handlePost(req: NextApiRequest, res: NextApiResponse<ResponseData
   }
 
   // Create blog post
-  const insertData: any = {
+  const insertData: InsertBlogPost = {
     slug,
     title,
     excerpt,
@@ -361,7 +361,7 @@ async function handlePut(req: NextApiRequest, res: NextApiResponse<ResponseData>
       .json({ success: false, message: 'User not found' });
   }
 
-  const updateData: any = validationResult.data;
+  const updateData: Partial<InsertBlogPost> = { ...validationResult.data };
   if (updateData.published && !existingPost.published) {
     updateData.publishedAt = new Date();
   }

@@ -22,7 +22,7 @@ interface TemplateDetailModalProps {
     previewImage: string | null;
     instructions: string | null;
     nodes: NodeData[];
-    connections: any[];
+    connections: Array<{ from: string; to: string; sourceHandle?: string; targetHandle?: string }>;
     createdAt: string;
   } | null;
 }

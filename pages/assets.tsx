@@ -6,14 +6,26 @@ import { Footer } from '@/components/Footer';
 import { AssetLibrary } from '@/components/AssetLibrary';
 import { AssetUpload } from '@/components/AssetUpload';
 import Head from 'next/head';
+import type { GetServerSidePropsContext } from 'next';
 
-interface AssetLibraryPageProps {}
+interface UploadedAsset {
+  id: number;
+  filename: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  url: string;
+  altText?: string;
+  description?: string;
+  tags?: string[];
+  createdAt: string;
+}
 
-const AssetLibraryPage: React.FC<AssetLibraryPageProps> = () => {
+const AssetLibraryPage: React.FC = () => {
   const [showUpload, setShowUpload] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const handleUploadComplete = (assets: any[]) => {
+  const handleUploadComplete = (assets: UploadedAsset[]) => {
     // Refresh the asset library
     setRefreshKey(prev => prev + 1);
     setShowUpload(false);
@@ -89,7 +101,7 @@ const AssetLibraryPage: React.FC<AssetLibraryPageProps> = () => {
 export default AssetLibraryPage;
 
 // Protect the page - only authenticated users can access
-export async function getServerSideProps(context: any) {
+export async function getServerSideProps(context: GetServerSidePropsContext) {
   const session = await getServerSession(context.req, context.res, authOptions);
   
   if (!session?.user?.email) {

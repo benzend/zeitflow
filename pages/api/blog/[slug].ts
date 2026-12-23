@@ -6,7 +6,7 @@ import { eq, and } from 'drizzle-orm';
 type ResponseData = {
   success: boolean;
   message: string;
-  post?: any;
+  post?: unknown;
 };
 
 export default async function handler(
@@ -58,17 +58,14 @@ export default async function handler(
     }
 
     // Transform the post data to match the expected format
+    const { authorName, authorEmail, ...postFields } = post;
     const transformedPost = {
-      ...post,
+      ...postFields,
       author: {
-        name: post.authorName || undefined,
-        email: post.authorEmail || '',
+        name: authorName || undefined,
+        email: authorEmail || '',
       },
     };
-
-    // Remove the temporary fields
-    delete (transformedPost as any).authorName;
-    delete (transformedPost as any).authorEmail;
 
     return res.status(200).json({
       success: true,

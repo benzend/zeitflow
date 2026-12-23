@@ -7,11 +7,20 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export default defineConfig([{
-    extends: [...nextCoreWebVitals, ...nextTypescript],
-    settings: {
-        react: {
-            version: "19",
+export default defineConfig([
+    {
+        ignores: [
+            "cli-npm/dist/**",
+            "mcp/dist/**",
+            "coverage/**",
+        ],
+    },
+    {
+        extends: [...nextCoreWebVitals, ...nextTypescript],
+        settings: {
+            react: {
+                version: "19",
+            },
         },
     },
-}]);
+]);

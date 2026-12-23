@@ -58,7 +58,7 @@ import { createMcpServer } from "@/mcp/create-server";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 describe("createMcpServer", () => {
-  const mockDb = {} as any;
+  const mockDb = {} as Parameters<typeof createMcpServer>[0];
   const mockUser = { id: "user-1", email: "test@test.com" };
 
   beforeEach(() => {

@@ -5,6 +5,14 @@
 import { executeGoogleSheets } from '@/lib/integrations/executors/google-sheets';
 import { ExecutionContext, IntegrationLogger } from '@/lib/integrations/types';
 import { GoogleSheetsConfig } from '@/lib/integrations/definitions/google-sheets';
+import { db } from '@/lib/db';
+
+const mockDb = db as unknown as {
+  select: jest.Mock;
+  from: jest.Mock;
+  where: jest.Mock;
+  limit: jest.Mock;
+};
 
 // Mock Google APIs
 const mockSpreadsheetsValuesGet = jest.fn();
@@ -82,11 +90,10 @@ describe('executeGoogleSheets', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     // Reset db mock to default (account found)
-    const { db } = require('@/lib/db');
-    db.select.mockReturnThis();
-    db.from.mockReturnThis();
-    db.where.mockReturnThis();
-    db.limit.mockResolvedValue([
+    mockDb.select.mockReturnThis();
+    mockDb.from.mockReturnThis();
+    mockDb.where.mockReturnThis();
+    mockDb.limit.mockResolvedValue([
       {
         id: 'account-1',
         userId: 'user-1',
@@ -265,8 +272,7 @@ describe('executeGoogleSheets', () => {
     });
 
     it('handles missing Google account credentials', async () => {
-      const { db } = require('@/lib/db');
-      db.limit.mockResolvedValueOnce([]);
+      mockDb.limit.mockResolvedValueOnce([]);
 
       const config: GoogleSheetsConfig = {
         mode: 'read',

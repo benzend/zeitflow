@@ -146,6 +146,11 @@ export default async function handler(
     }
   }
 
+  // Track the execution row so a thrown error can mark it failed instead of
+  // leaving status "running" forever. MCP, CLI, form, webhook, and API callers
+  // all hit this handler.
+  let executionId: number | undefined;
+
   try {
     // Get workflow nodes and connections
     const dbConnections = await db
@@ -173,6 +178,8 @@ export default async function handler(
       inputData: JSON.stringify(inputData || {}),
     }).returning();
 
+    executionId = execution.id;
+
     const result = await executeWorkflow(workflowId, userId, inputData || {}, connections, nodes, execution.id, entryNodeId);
 
     // Serialize logs for storage (convert Date objects to ISO strings)
@@ -194,8 +201,34 @@ export default async function handler(
     res.status(200).json({ success: true, executionId: execution.id, outputData: result.outputData });
   } catch (error) {
     console.error('Workflow execution error:', error);
+
+    if (executionId !== undefined) {
+      try {
+        await db.update(workflowExecutionsTable)
+          .set({
+            status: 'failed',
+            completedAt: new Date(),
+            error: getExecutionErrorMessage(error),
+          })
+          .where(eq(workflowExecutionsTable.id, executionId));
+      } catch (statusError) {
+        // Still return the original failure to the caller if the status write fails.
+        console.error('Failed to mark workflow execution as failed:', statusError);
+      }
+    }
+
     res.status(500).json({ error: 'Failed to execute workflow' });
   }
+}
+
+function getExecutionErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  if (typeof error === 'string' && error) {
+    return error;
+  }
+  return 'Unknown workflow execution error';
 }
 
 interface ExecutionResult {

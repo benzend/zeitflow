@@ -3,6 +3,7 @@ import { Footer } from "@/components/Footer";
 import { getCanonicalSiteOrigin } from "@/lib/site";
 import Navigation from "@/components/Navigation"
 import Head from "next/head"
+import Link from "next/link"
 
 export default function Contact() {
   return (
@@ -117,7 +118,7 @@ export default function Contact() {
             <p className="text-foreground leading-relaxed mb-4">
               Legal notices, DMCA takedowns, copyright infringement, or other legal matters.
               You can also use our{' '}
-              <a href="/report" className="text-primary hover:underline">Report Content form</a>.
+              <Link href="/report" className="text-primary hover:underline">Report Content form</Link>.
             </p>
             <a
               href="mailto:legal@zeitflow.io"
@@ -200,19 +201,31 @@ export default function Contact() {
             </p>
             <ul className="space-y-3">
               <li>
-                <a href="/blog" className="text-primary hover:underline font-medium">Blog &amp; Guides</a>
+                <Link href="/blog" className="text-primary hover:underline font-medium">Blog</Link>
                 <span className="text-text-muted"> - Tutorials, tips, and platform updates</span>
               </li>
               <li>
-                <a href="/release-notes" className="text-primary hover:underline font-medium">Release Notes</a>
+                <Link href="/guides" className="text-primary hover:underline font-medium">Guides</Link>
+                <span className="text-text-muted"> - MCP setup and the CLI</span>
+              </li>
+              <li>
+                <Link href="/about" className="text-primary hover:underline font-medium">About</Link>
+                <span className="text-text-muted"> - What ZeitFlow is and where the source lives</span>
+              </li>
+              <li>
+                <Link href="/security" className="text-primary hover:underline font-medium">Security</Link>
+                <span className="text-text-muted"> - Encryption, tokens, and account deletion</span>
+              </li>
+              <li>
+                <Link href="/release-notes" className="text-primary hover:underline font-medium">Release Notes</Link>
                 <span className="text-text-muted"> - Latest features and changes</span>
               </li>
               <li>
-                <a href="/privacy" className="text-primary hover:underline font-medium">Privacy Policy</a>
+                <Link href="/privacy" className="text-primary hover:underline font-medium">Privacy Policy</Link>
                 <span className="text-text-muted"> - How we handle your data</span>
               </li>
               <li>
-                <a href="/terms" className="text-primary hover:underline font-medium">Terms of Service</a>
+                <Link href="/terms" className="text-primary hover:underline font-medium">Terms of Service</Link>
                 <span className="text-text-muted"> - Usage rules and guidelines</span>
               </li>
             </ul>
@@ -222,7 +235,7 @@ export default function Contact() {
             <h2 className="text-2xl font-semibold mb-4 text-foreground">Account Issues</h2>
             <p className="text-foreground leading-relaxed">
               Need to delete your account or manage your data? You can do that directly from your{' '}
-              <a href="/settings" className="text-primary hover:underline">account settings</a>.
+              <Link href="/settings" className="text-primary hover:underline">account settings</Link>.
               If you&apos;re locked out of your account or experiencing issues with login, email us at{' '}
               <a href="mailto:support@zeitflow.io" className="text-primary hover:underline">support@zeitflow.io</a>{' '}
               with the email address associated with your account and I&apos;ll help you get back in.

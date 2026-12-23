@@ -5,6 +5,7 @@
 import { executeSMS } from '@/lib/integrations/executors/sms';
 import { ExecutionContext, IntegrationLogger } from '@/lib/integrations/types';
 import { SMSConfig } from '@/lib/integrations/definitions/sms';
+import twilio from 'twilio';
 
 // Mock twilio
 const mockCreate = jest.fn();
@@ -186,8 +187,6 @@ describe('executeSMS', () => {
   });
 
   it('uses custom Twilio credentials when provided', async () => {
-    const twilio = require('twilio').default;
-
     const config: SMSConfig = {
       to: ['+12345678900'],
       message: 'Hello',

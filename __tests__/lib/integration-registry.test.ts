@@ -6,8 +6,8 @@ import { getIntegrationDefaultConfig } from '@/lib/integrations/registry';
 
 describe('Integration Registry - Deep Cloning', () => {
   test('getIntegrationDefaultConfig returns independent copies for email', () => {
-    const config1 = getIntegrationDefaultConfig('email') as any;
-    const config2 = getIntegrationDefaultConfig('email') as any;
+    const config1 = getIntegrationDefaultConfig('email') as Record<string, unknown>;
+    const config2 = getIntegrationDefaultConfig('email') as Record<string, unknown>;
 
     // Verify both configs exist
     expect(config1).toBeDefined();
@@ -23,8 +23,8 @@ describe('Integration Registry - Deep Cloning', () => {
   });
 
   test('getIntegrationDefaultConfig returns independent copies for SMS', () => {
-    const config1 = getIntegrationDefaultConfig('sms') as any;
-    const config2 = getIntegrationDefaultConfig('sms') as any;
+    const config1 = getIntegrationDefaultConfig('sms') as Record<string, unknown>;
+    const config2 = getIntegrationDefaultConfig('sms') as Record<string, unknown>;
 
     // Verify both configs exist
     expect(config1).toBeDefined();
@@ -40,8 +40,8 @@ describe('Integration Registry - Deep Cloning', () => {
   });
 
   test('getIntegrationDefaultConfig returns independent copies for Slack', () => {
-    const config1 = getIntegrationDefaultConfig('slack') as any;
-    const config2 = getIntegrationDefaultConfig('slack') as any;
+    const config1 = getIntegrationDefaultConfig('slack') as Record<string, unknown>;
+    const config2 = getIntegrationDefaultConfig('slack') as Record<string, unknown>;
 
     // Verify both configs exist
     expect(config1).toBeDefined();
@@ -57,8 +57,8 @@ describe('Integration Registry - Deep Cloning', () => {
   });
 
   test('getIntegrationDefaultConfig returns independent copies for condition', () => {
-    const config1 = getIntegrationDefaultConfig('condition') as any;
-    const config2 = getIntegrationDefaultConfig('condition') as any;
+    const config1 = getIntegrationDefaultConfig('condition') as Record<string, unknown>;
+    const config2 = getIntegrationDefaultConfig('condition') as Record<string, unknown>;
 
     // Verify both configs exist
     expect(config1).toBeDefined();
@@ -79,8 +79,8 @@ describe('Integration Registry - Deep Cloning', () => {
   });
 
   test('getIntegrationDefaultConfig returns independent copies for discord', () => {
-    const config1 = getIntegrationDefaultConfig('discord') as any;
-    const config2 = getIntegrationDefaultConfig('discord') as any;
+    const config1 = getIntegrationDefaultConfig('discord') as Record<string, unknown>;
+    const config2 = getIntegrationDefaultConfig('discord') as Record<string, unknown>;
 
     expect(config1).toBeDefined();
     expect(config2).toBeDefined();
@@ -93,8 +93,8 @@ describe('Integration Registry - Deep Cloning', () => {
   });
 
   test('getIntegrationDefaultConfig returns independent copies for http_request', () => {
-    const config1 = getIntegrationDefaultConfig('http_request') as any;
-    const config2 = getIntegrationDefaultConfig('http_request') as any;
+    const config1 = getIntegrationDefaultConfig('http_request') as Record<string, unknown>;
+    const config2 = getIntegrationDefaultConfig('http_request') as Record<string, unknown>;
 
     expect(config1).toBeDefined();
     expect(config2).toBeDefined();
@@ -107,8 +107,8 @@ describe('Integration Registry - Deep Cloning', () => {
   });
 
   test('getIntegrationDefaultConfig returns independent copies for google_sheets', () => {
-    const config1 = getIntegrationDefaultConfig('google_sheets') as any;
-    const config2 = getIntegrationDefaultConfig('google_sheets') as any;
+    const config1 = getIntegrationDefaultConfig('google_sheets') as Record<string, unknown>;
+    const config2 = getIntegrationDefaultConfig('google_sheets') as Record<string, unknown>;
 
     expect(config1).toBeDefined();
     expect(config2).toBeDefined();
@@ -121,8 +121,8 @@ describe('Integration Registry - Deep Cloning', () => {
   });
 
   test('getIntegrationDefaultConfig returns independent copies for github', () => {
-    const config1 = getIntegrationDefaultConfig('github') as any;
-    const config2 = getIntegrationDefaultConfig('github') as any;
+    const config1 = getIntegrationDefaultConfig('github') as Record<string, unknown>;
+    const config2 = getIntegrationDefaultConfig('github') as Record<string, unknown>;
 
     expect(config1).toBeDefined();
     expect(config2).toBeDefined();
@@ -135,8 +135,8 @@ describe('Integration Registry - Deep Cloning', () => {
   });
 
   test('getIntegrationDefaultConfig returns independent copies for notion', () => {
-    const config1 = getIntegrationDefaultConfig('notion') as any;
-    const config2 = getIntegrationDefaultConfig('notion') as any;
+    const config1 = getIntegrationDefaultConfig('notion') as Record<string, unknown>;
+    const config2 = getIntegrationDefaultConfig('notion') as Record<string, unknown>;
 
     expect(config1).toBeDefined();
     expect(config2).toBeDefined();
@@ -149,8 +149,8 @@ describe('Integration Registry - Deep Cloning', () => {
   });
 
   test('getIntegrationDefaultConfig returns independent copies for airtable', () => {
-    const config1 = getIntegrationDefaultConfig('airtable') as any;
-    const config2 = getIntegrationDefaultConfig('airtable') as any;
+    const config1 = getIntegrationDefaultConfig('airtable') as Record<string, unknown>;
+    const config2 = getIntegrationDefaultConfig('airtable') as Record<string, unknown>;
 
     expect(config1).toBeDefined();
     expect(config2).toBeDefined();
@@ -163,8 +163,8 @@ describe('Integration Registry - Deep Cloning', () => {
   });
 
   test('getIntegrationDefaultConfig deep clones nested arrays', () => {
-    const config1 = getIntegrationDefaultConfig('email') as any;
-    const config2 = getIntegrationDefaultConfig('email') as any;
+    const config1 = getIntegrationDefaultConfig('email') as Record<string, unknown>;
+    const config2 = getIntegrationDefaultConfig('email') as Record<string, unknown>;
 
     // Verify both configs exist
     expect(config1).toBeDefined();

@@ -22,7 +22,7 @@ jest.mock('@/lib/db', () => ({
     select: () => ({
       from: (table: unknown) => {
         // Route to different mocks based on which table
-        if ((table as any)?._name === 'workflows') return { where: () => ({ groupBy: () => ({ orderBy: () => mockWorkflowSelect() }) }) };
+        if ((table as { _name?: string } | undefined)?._name === 'workflows') return { where: () => ({ groupBy: () => ({ orderBy: () => mockWorkflowSelect() }) }) };
         return { where: () => ({ limit: () => mockUserLookup() }) };
       }
     }),
@@ -58,12 +58,12 @@ import { createRequest, createResponse } from 'node-mocks-http';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { getServerSession } from 'next-auth/next';
 import handler from '@/pages/api/workflows';
+import { isRateLimited } from '@/lib/rate-limit';
 
 describe('/api/workflows', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    const { isRateLimited } = require('@/lib/rate-limit');
-    isRateLimited.mockResolvedValue(false);
+    (isRateLimited as jest.Mock).mockResolvedValue(false);
     (getServerSession as jest.Mock).mockResolvedValue({
       user: { email: 'test@example.com' },
     });
@@ -107,8 +107,7 @@ describe('/api/workflows', () => {
   });
 
   it('handles rate limiting', async () => {
-    const { isRateLimited } = require('@/lib/rate-limit');
-    isRateLimited.mockResolvedValue(true);
+    (isRateLimited as jest.Mock).mockResolvedValue(true);
 
     const req = createRequest<NextApiRequest>({ method: 'GET' });
     const res = createResponse<NextApiResponse>();

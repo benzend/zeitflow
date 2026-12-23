@@ -2,7 +2,7 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "../../auth/[...nextauth]";
 import { db } from "@/lib/db";
-import { workflowTemplatesTable, usersTable } from "@/schema";
+import { workflowTemplatesTable, usersTable, InsertWorkflowTemplate } from "@/schema";
 import { eq, and } from "drizzle-orm";
 import { isRateLimited } from "@/lib/rate-limit";
 import { validateTemplateData, generateSlug, generateUniqueSlug } from "@/lib/template-utils";
@@ -215,7 +215,7 @@ async function handleUpdateTemplate(
   } = req.body;
 
   // Build update object with only provided fields
-  const updateData: any = {
+  const updateData: Partial<InsertWorkflowTemplate> = {
     updatedAt: new Date(),
   };
 

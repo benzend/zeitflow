@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "./Button";
 import { TEMPLATE_CATEGORIES } from "@/lib/template-utils";
 
@@ -39,7 +39,11 @@ export default function SaveAsTemplateModal({
   const [success, setSuccess] = useState(false);
 
   // Reset form when modal opens with new workflow
-  useEffect(() => {
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const [prevWorkflowName, setPrevWorkflowName] = useState(workflowName);
+  if (isOpen !== prevIsOpen || workflowName !== prevWorkflowName) {
+    setPrevIsOpen(isOpen);
+    setPrevWorkflowName(workflowName);
     if (isOpen) {
       setFormData({
         name: workflowName || '',
@@ -53,7 +57,7 @@ export default function SaveAsTemplateModal({
       setError(null);
       setSuccess(false);
     }
-  }, [isOpen, workflowName]);
+  }
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -91,8 +95,9 @@ export default function SaveAsTemplateModal({
       setTimeout(() => {
         onClose();
       }, 1500);
-    } catch (err: any) {
-      setError(err.message || 'Failed to save template');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : (typeof err === 'object' && err !== null && 'message' in err ? String((err as { message: unknown }).message) : '');
+      setError(message || 'Failed to save template');
       setSaving(false);
     }
   };

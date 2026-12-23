@@ -137,7 +137,7 @@ export const agenticChat = async (
         // Tool: List user's existing workflows
         list_workflows: tool({
           description: 'List all workflows the user has created. Use this to understand what workflows already exist before creating new ones.',
-          inputSchema: z.object({}) as any,
+          inputSchema: z.object({}),
           execute: async () => {
             const workflows = await db.select({
               id: workflowsTable.id,
