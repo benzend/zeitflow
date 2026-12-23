@@ -1,0 +1,24 @@
+[package]
+name = "zf-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+description = "Step-by-step workflow executor with persisted steps, retries, and review pause"
+
+[dependencies]
+async-trait = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+tracing = "0.1"
+zf-connector-api = { version = "0.1.0", path = "../zf-connector-api" }
+zf-core = { version = "0.1.0", path = "../zf-core" }
+zf-store = { version = "0.1.0", path = "../zf-store" }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE workflow_executions\n            SET status = $2,\n                output_data = COALESCE($3, output_data),\n                logs = COALESCE($4, logs),\n                error = $5,\n                completed_at = CASE WHEN $6 THEN now() ELSE completed_at END\n            WHERE id = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3b16a4d957b1f9fcae4608fe371ef9cbe757d3cc10a98116a133231f597bb002"
+}

@@ -2,9 +2,8 @@ name: Engine
 
 on:
   push:
-    branches: [main]
+    branches: [main, cursor/engine-zf-core-1a-8a2f]
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
@@ -12,7 +11,21 @@ permissions:
 jobs:
   rust:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: zeitflow
+          POSTGRES_PASSWORD: zeitflow
+          POSTGRES_DB: zeitflow
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U zeitflow -d zeitflow"
+          --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      DATABASE_URL: postgres://zeitflow:zeitflow@localhost:5432/zeitflow
+      SQLX_OFFLINE: "true"
     defaults:
       run:
         working-directory: engine
@@ -34,18 +47,6 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
 
-      - name: Test
-        run: cargo test
-
-      - name: ts-rs bindings are up to date
-        working-directory: ${{ github.workspace }}
-        run: |
-          status=$(git status --porcelain -- engine/bindings)
-          if [ -n "$status" ]; then
-            printf '%s\n' "$status"
-            exit 1
-          fi
-
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -58,6 +59,32 @@ jobs:
       - name: Install Node dependencies
         working-directory: ${{ github.workspace }}
         run: pnpm install --frozen-lockfile
+
+      - name: Apply Drizzle migrations
+        working-directory: ${{ github.workspace }}
+        run: pnpm exec drizzle-kit migrate
+
+      - name: Install sqlx-cli
+        run: cargo install sqlx-cli --version ^0.9 --no-default-features --features rustls,postgres --locked
+
+      - name: sqlx query cache matches the schema
+        env:
+          SQLX_OFFLINE: "false"
+        run: cargo sqlx prepare --check --workspace -- --all-targets
+
+      - name: Test
+        env:
+          SQLX_OFFLINE: "false"
+        run: cargo test
+
+      - name: ts-rs bindings are up to date
+        working-directory: ${{ github.workspace }}
+        run: |
+          status=$(git status --porcelain -- engine/bindings)
+          if [ -n "$status" ]; then
+            printf '%s\n' "$status"
+            exit 1
+          fi
 
       - name: Parity harness
         working-directory: ${{ github.workspace }}

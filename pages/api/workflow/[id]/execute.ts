@@ -2,7 +2,8 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "../../auth/[...nextauth]";
 import { db } from "@/lib/db";
-import { workflowsTable, workflowNodesTable, workflowConnectionsTable, workflowExecutionsTable, usersTable, slackBotsTable } from "@/schema";
+import { workflowsTable, workflowNodesTable, workflowConnectionsTable, workflowExecutionsTable, usersTable, slackBotsTable, executionJobsTable } from "@/schema";
+import { shouldEnqueueRustEngine } from "@/lib/engine-flag";
 import { eq } from "drizzle-orm";
 
 import { chat } from "@/lib/openrouter";
@@ -164,6 +165,30 @@ export default async function handler(
 
     // Extract entryNodeId from request body
     const { inputData, entryNodeId } = req.body;
+
+    // Flagged workflows enqueue a job for zf-worker and return immediately.
+    // Unflagged workflows keep the synchronous path below unchanged.
+    if (shouldEnqueueRustEngine(workflow)) {
+      const [queued] = await db.insert(workflowExecutionsTable).values({
+        workflowId,
+        userId: userId.toString(),
+        status: "queued",
+        engine: "rust",
+        entryNodeId: typeof entryNodeId === "string" ? entryNodeId : null,
+        inputData: JSON.stringify(inputData || {}),
+      }).returning();
+
+      await db.insert(executionJobsTable).values({
+        executionId: queued.id,
+        status: "queued",
+      });
+
+      return res.status(202).json({
+        success: true,
+        executionId: queued.id,
+        status: "queued",
+      });
+    }
 
     // Create execution record
     const [execution] = await db.insert(workflowExecutionsTable).values({

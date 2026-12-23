@@ -1,6 +1,6 @@
 # Zeitflow engine
 
-Rust workspace for the workflow engine. Milestone 1a is `zf-core` only: types, graph validation, entry selection, and variable substitution. No database, no worker, no change to how `pages/api/workflow/[id]/execute.ts` runs a workflow.
+Rust workspace for the workflow engine. Milestone 1a shipped `zf-core`. Milestone 1b adds the store, engine, worker, and a dark Next.js enqueue/callback path. Unflagged workflows still run synchronously in `pages/api/workflow/[id]/execute.ts`.
 
 The pure TypeScript the API uses lives in `lib/workflow-engine.ts`. `zf-core` is checked against that file by the parity harness.
 
@@ -10,6 +10,11 @@ The pure TypeScript the API uses lives in `lib/workflow-engine.ts`. `zf-core` is
 | --- | --- |
 | `crates/zf-core` | Library. No I/O. Types are exported to `bindings/` with ts-rs. |
 | `crates/zf-parity` | Reads a fixture directory and prints replay JSON. Used by the harness. |
+| `crates/zf-store` | sqlx repositories for workflows, executions, jobs, and steps. |
+| `crates/zf-connector-api` | `Connector` trait. Secrets are passed in. No UI types. |
+| `crates/zf-engine` | Step-by-step executor. Persists each step, retries safe steps, pauses for review. |
+| `crates/zf-connector-node` | HMAC callback into Next.js for node types that are not native yet. |
+| `crates/zf-worker` | Claims jobs with `SKIP LOCKED`, runs the engine, reaps stale locks. |
 | `fixtures/handwritten` | Synthetic workflows committed for CI. No user data. |
 | `fixtures/exported` | Gitignored output of the read-only DB dump. Do not commit. |
 | `bindings/` | Generated TypeScript. `cargo test` rewrites it; CI fails if the diff is dirty. |
@@ -24,8 +29,13 @@ From `engine/`:
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
+cargo sqlx prepare --check --workspace -- --all-targets
 cargo run -p zf-parity -- fixtures/handwritten
+# Worker uses the direct URL. Drizzle owns migrations; do not run sqlx migrate.
+DATABASE_URL_UNPOOLED=postgres://... ZF_INTERNAL_SECRET=... cargo run -p zf-worker
 ```
+
+`entry`, `condition`, and `review` run natively. Every other node type is posted to `/api/internal/execute-node`. Condition substitution follows `lib/integrations/executor.ts` (missing placeholders stay), which is what live condition nodes do today. AI prompts still follow the execute.ts substituter in `zf-core`.
 
 From the repo root:
 

@@ -7,6 +7,8 @@ import {
   varchar,
   primaryKey,
   boolean,
+  unique,
+  index,
 } from "drizzle-orm/pg-core";
 
 export const rateLimitsTable = pgTable("rate_limits", {
@@ -242,6 +244,8 @@ export const workflowsTable = pgTable("workflows", {
   description: text("description"),
   status: text("status").notNull().default("draft"), // draft, published, archived
   webhookSecret: text("webhook_secret"), // Secret token for webhook authentication
+  // Feature flag for the Rust worker. `node` keeps today's synchronous path.
+  engine: text("engine").notNull().default("node"), // node, rust
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .notNull()
@@ -289,15 +293,60 @@ export const workflowExecutionsTable = pgTable("workflow_executions", {
   userId: text("user_id")
     .notNull()
     .references(() => usersTable.id, { onDelete: "cascade" }),
-  status: text("status").notNull().default("pending"), // pending, running, completed, failed
+  status: text("status").notNull().default("pending"), // pending, queued, running, paused_for_review, completed, failed
   inputData: text("input_data"), // JSON string of input data
   outputData: text("output_data"), // JSON string of output data
   logs: text("logs"), // JSON array of LogEntry objects for execution logging
   error: text("error"),
+  engine: text("engine").notNull().default("node"), // node, rust — set at enqueue
+  entryNodeId: text("entry_node_id"), // selected entry when the workflow has several
   startedAt: timestamp("started_at").defaultNow().notNull(),
   completedAt: timestamp("completed_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+// Durable job queue for the Rust worker. Claimed with SKIP LOCKED.
+export const executionJobsTable = pgTable("execution_jobs", {
+  id: serial("id").primaryKey(),
+  executionId: integer("execution_id")
+    .notNull()
+    .references(() => workflowExecutionsTable.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("queued"), // queued, running, done, failed
+  attempts: integer("attempts").notNull().default(0),
+  maxAttempts: integer("max_attempts").notNull().default(3),
+  runAfter: timestamp("run_after").defaultNow().notNull(),
+  lockedBy: text("locked_by"),
+  lockedAt: timestamp("locked_at"),
+  lastError: text("last_error"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  index("execution_jobs_claim_idx").on(table.status, table.runAfter, table.id),
+]);
+
+// One row per node attempt. Unique (execution_id, node_id, attempt).
+export const executionStepsTable = pgTable("execution_steps", {
+  id: serial("id").primaryKey(),
+  executionId: integer("execution_id")
+    .notNull()
+    .references(() => workflowExecutionsTable.id, { onDelete: "cascade" }),
+  nodeId: text("node_id").notNull(),
+  attempt: integer("attempt").notNull().default(1),
+  status: text("status").notNull().default("pending"), // pending, running, succeeded, failed, skipped, paused
+  input: text("input"), // JSON
+  output: text("output"), // JSON
+  error: text("error"),
+  idempotencyKey: text("idempotency_key").notNull(),
+  startedAt: timestamp("started_at"),
+  finishedAt: timestamp("finished_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  unique("execution_steps_execution_node_attempt_unique").on(
+    table.executionId,
+    table.nodeId,
+    table.attempt,
+  ),
+  unique("execution_steps_idempotency_key_unique").on(table.idempotencyKey),
+]);
 
 // Workflow templates table for reusable workflow patterns
 export const workflowTemplatesTable = pgTable("workflow_templates", {

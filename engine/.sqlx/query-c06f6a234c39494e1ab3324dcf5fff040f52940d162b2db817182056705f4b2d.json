@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id, workflow_id, type as \"node_type!\", label, config, entry_type\n            FROM workflow_nodes\n            WHERE workflow_id = $1\n            ORDER BY created_at, id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workflow_nodes",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "workflow_id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "workflow_nodes",
+            "name": "workflow_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "node_type!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workflow_nodes",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workflow_nodes",
+            "name": "label"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "config",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workflow_nodes",
+            "name": "config"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "entry_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workflow_nodes",
+            "name": "entry_type"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "c06f6a234c39494e1ab3324dcf5fff040f52940d162b2db817182056705f4b2d"
+}

@@ -3,7 +3,9 @@
 
 [advisories]
 version = 2
-ignore = []
+# sqlx 0.9 still depends on chrono. There is no maintained replacement
+# that sqlx accepts today.
+ignore = ["RUSTSEC-2026-0543"]
 
 [licenses]
 version = 2

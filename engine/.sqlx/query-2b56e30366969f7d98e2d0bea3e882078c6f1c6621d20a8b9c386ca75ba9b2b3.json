@@ -1,0 +1,124 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO execution_jobs (execution_id, status)\n            VALUES ($1, 'queued')\n            RETURNING id, execution_id, status, attempts, max_attempts, run_after, locked_by, locked_at, last_error\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "execution_jobs",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "execution_id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "execution_jobs",
+            "name": "execution_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "execution_jobs",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "attempts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "execution_jobs",
+            "name": "attempts"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "max_attempts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "execution_jobs",
+            "name": "max_attempts"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "run_after",
+        "type_info": "Timestamp",
+        "origin": {
+          "Table": {
+            "table": "execution_jobs",
+            "name": "run_after"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "locked_by",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "execution_jobs",
+            "name": "locked_by"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "locked_at",
+        "type_info": "Timestamp",
+        "origin": {
+          "Table": {
+            "table": "execution_jobs",
+            "name": "locked_at"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "last_error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "execution_jobs",
+            "name": "last_error"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "2b56e30366969f7d98e2d0bea3e882078c6f1c6621d20a8b9c386ca75ba9b2b3"
+}

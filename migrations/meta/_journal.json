@@ -211,6 +211,13 @@
       "when": 1773792000000,
       "tag": "0029_add_api_token_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798040210730,
+      "tag": "0030_engine_jobs_and_steps",
+      "breakpoints": true
     }
   ]
 }
