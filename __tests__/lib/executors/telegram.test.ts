@@ -5,6 +5,7 @@
 import { executeTelegram } from '@/lib/integrations/executors/telegram';
 import { ExecutionContext, IntegrationLogger } from '@/lib/integrations/types';
 import { TelegramConfig } from '@/lib/integrations/definitions/telegram';
+import TelegramBot from 'node-telegram-bot-api';
 
 const mockSendMessage = jest.fn();
 jest.mock('node-telegram-bot-api', () => ({
@@ -118,8 +119,6 @@ describe('executeTelegram', () => {
   });
 
   it('uses custom bot token when provided', async () => {
-    const TelegramBot = require('node-telegram-bot-api').default;
-
     const config: TelegramConfig = {
       chatId: '123456',
       message: 'Hello',

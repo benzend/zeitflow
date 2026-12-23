@@ -8,6 +8,17 @@
 import { ExecutionContext, IntegrationResult } from '../types';
 import { SlackConfig } from '../definitions/slack';
 import { decrypt } from '../../encryption';
+import type { SelectSlackBot } from '../../../schema';
+
+type SlackBotsDb = {
+  select: () => {
+    from: (table: unknown) => {
+      where: (condition: unknown) => {
+        limit: (count: number) => Promise<SelectSlackBot[]>;
+      };
+    };
+  };
+};
 
 /**
  * Execute the Slack integration
@@ -56,7 +67,7 @@ export async function executeSlack(
   try {
     if (config.botId && db) {
       logger.debug('Looking up specific bot', { botId: config.botId });
-      const [specificBot] = await (db as any)
+      const [specificBot] = await (db as SlackBotsDb)
         .select()
         .from(slackBotsTable)
         .where(eq(slackBotsTable.id, config.botId))
@@ -75,7 +86,7 @@ export async function executeSlack(
       logger.debug('Using specific bot', { botName: specificBot.name });
     } else if (db) {
       logger.debug('Looking up user default bot');
-      const [userBot] = await (db as any)
+      const [userBot] = await (db as SlackBotsDb)
         .select()
         .from(slackBotsTable)
         .where(eq(slackBotsTable.userId, userId))

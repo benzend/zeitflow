@@ -122,10 +122,10 @@ export default function ConditionTestPanel({ config }: ConditionTestPanelProps) 
             <div className="text-xs text-text-muted space-y-1">
               <p>
                 <span className="font-medium">Comparing:</span>{' '}
-                <code className="bg-background px-1 py-0.5 rounded">"{testLeft}"</code>{' '}
+                <code className="bg-background px-1 py-0.5 rounded">&quot;{testLeft}&quot;</code>{' '}
                 <span className="font-medium">{operatorText}</span>{' '}
                 {showRightValue && (
-                  <code className="bg-background px-1 py-0.5 rounded">"{testRight}"</code>
+                  <code className="bg-background px-1 py-0.5 rounded">&quot;{testRight}&quot;</code>
                 )}
               </p>
               <p className="mt-2">

@@ -6,6 +6,6 @@ declare module 'react-tippy' {
     title: string;
     trigger?: string;
     placement?: string;
-    [key: string]: any;
+    [key: string]: unknown;
   }
 }

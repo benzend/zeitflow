@@ -25,8 +25,8 @@ interface Execution {
   id: number;
   workflowId: number;
   status: string;
-  inputData: any;
-  outputData: any;
+  inputData: unknown;
+  outputData: unknown;
   logs: LogEntry[] | null;
   error: string | null;
   startedAt: string;
@@ -291,7 +291,7 @@ export default function ExecutionDetails() {
             <div className="bg-background-light rounded-lg p-6">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-xl font-semibold text-foreground">Input Data</h2>
-                {execution.inputData && (
+                {Boolean(execution.inputData) && (
                   <CopyButton text={JSON.stringify(execution.inputData, null, 2)} />
                 )}
               </div>
@@ -308,7 +308,7 @@ export default function ExecutionDetails() {
             <div className="bg-background-light rounded-lg p-6">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-xl font-semibold text-foreground">Output Data</h2>
-                {execution.outputData && (
+                {Boolean(execution.outputData) && (
                   <CopyButton text={JSON.stringify(execution.outputData, null, 2)} />
                 )}
               </div>

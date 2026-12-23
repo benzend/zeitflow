@@ -5,6 +5,7 @@
 import { executeEmail } from '@/lib/integrations/executors/email';
 import { ExecutionContext, IntegrationLogger } from '@/lib/integrations/types';
 import { EmailConfig } from '@/lib/integrations/definitions/email';
+import { Resend } from 'resend';
 
 // Mock resend
 jest.mock('resend', () => ({
@@ -43,10 +44,8 @@ describe('executeEmail', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    // Access the mock through dynamic import
-    const { Resend } = require('resend');
     mockResendSend = jest.fn().mockResolvedValue({ error: null });
-    Resend.mockImplementation(() => ({
+    (Resend as unknown as jest.Mock).mockImplementation(() => ({
       emails: { send: mockResendSend },
     }));
   });

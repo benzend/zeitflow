@@ -8,6 +8,7 @@ import { SelectChain, SelectQueuedChainWithStatus, SelectQueuedChainStep } from 
 import { Button } from "@/components/Button";
 import { Tabs } from "@/components/Tabs";
 import { WorkflowCard, WorkflowSkeleton, Workflow } from "@/components/WorkflowCard";
+import { Template } from "@/components/TemplateCard";
 import ThemeToggle from '@/components/ThemeToggle';
 
 type ChainWithStepCount = SelectChain & { stepCount: number };
@@ -82,7 +83,7 @@ export default function Dashboard() {
   const [workflowsFetched, setWorkflowsFetched] = useState(false);
 
   // Templates state
-  const [templates, setTemplates] = useState<any[]>([]);
+  const [templates, setTemplates] = useState<Template[]>([]);
   const [templatesLoading, setTemplatesLoading] = useState(false);
   const [templatesFetched, setTemplatesFetched] = useState(false);
 
@@ -956,7 +957,7 @@ export default function Dashboard() {
                   </div>
                 </div>
               ) : (
-                templates.map((template: any) => (
+                templates.map((template: Template) => (
                   <div key={template.id} className="flex flex-col justify-between rounded-lg shadow hover:shadow-md transition duration-200 bg-background-light overflow-hidden">
                     <div className="relative h-32 bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center">
                       {template.previewImage ? (
@@ -995,7 +996,7 @@ export default function Dashboard() {
                               const response = await fetch(`/api/templates/${template.id}`, { method: 'DELETE' });
                               const data = await response.json();
                               if (data.success) {
-                                setTemplates(templates.filter((t: any) => t.id !== template.id));
+                                setTemplates(templates.filter((t: Template) => t.id !== template.id));
                               } else {
                                 alert(data.message || 'Failed to delete template');
                               }

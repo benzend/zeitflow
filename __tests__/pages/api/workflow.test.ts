@@ -3,6 +3,8 @@ import handler from '@/pages/api/workflow/[id]';
 import { db } from '@/lib/db';
 import { usersTable, workflowsTable, workflowNodesTable, workflowConnectionsTable } from '@/schema';
 import { eq } from 'drizzle-orm';
+import { getServerSession } from 'next-auth/next';
+import { isRateLimited } from '@/lib/rate-limit';
 
 // Mock the database
 jest.mock('@/lib/db', () => ({
@@ -46,8 +48,8 @@ jest.mock('@/lib/rate-limit', () => ({
 
 describe('/api/workflow/[id]', () => {
   const mockDb = db as jest.Mocked<typeof db>;
-  const mockGetServerSession = require('next-auth/next').getServerSession;
-  const mockIsRateLimited = require('@/lib/rate-limit').isRateLimited;
+  const mockGetServerSession = getServerSession as jest.MockedFunction<typeof getServerSession>;
+  const mockIsRateLimited = isRateLimited as jest.MockedFunction<typeof isRateLimited>;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -230,7 +232,7 @@ describe('/api/workflow/[id]', () => {
             }])
           })
         })
-      } as any);
+      } as never);
 
       // Mock workflow not found
       mockDb.select.mockReturnValueOnce({
@@ -239,7 +241,7 @@ describe('/api/workflow/[id]', () => {
             limit: jest.fn().mockResolvedValue([])
           })
         })
-      } as any);
+      } as never);
 
       const { req, res } = createMocks({
         method: 'POST',
@@ -324,7 +326,7 @@ describe('/api/workflow/[id]', () => {
               }])
             })
           })
-        } as any) // workflow lookup
+        } as never) // workflow lookup
         .mockReturnValueOnce({
           from: jest.fn().mockReturnValue({
             where: jest.fn().mockReturnValue({
@@ -334,7 +336,7 @@ describe('/api/workflow/[id]', () => {
               }])
             })
           })
-        } as any) // user lookup
+        } as never) // user lookup
         .mockReturnValueOnce(mockNodesSelect) // nodes
         .mockReturnValueOnce(mockConnectionsSelect); // connections
 

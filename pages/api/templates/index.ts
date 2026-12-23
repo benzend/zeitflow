@@ -320,7 +320,7 @@ async function handleCreateTemplate(
     // Convert to NodeData and Connection format
     nodes = workflowNodes.map(node => ({
       id: node.id,
-      type: node.type as any,
+      type: node.type as NodeData['type'],
       x: node.positionX,
       y: node.positionY,
       label: node.label,

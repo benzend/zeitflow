@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ComponentProps } from "react";
 import Head from "next/head";
 import { useSession } from "next-auth/react";
 import { Search, Filter } from 'lucide-react';
@@ -22,7 +22,7 @@ export default function TemplatesPage() {
   const [showFilters, setShowFilters] = useState(false);
 
   // Detail modal
-  const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<ComponentProps<typeof TemplateDetailModal>['template']>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
 
   useEffect(() => {
