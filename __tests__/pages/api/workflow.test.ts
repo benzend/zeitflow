@@ -1,12 +1,9 @@
 import { createMocks } from 'node-mocks-http';
 import handler from '@/pages/api/workflow/[id]';
 import { db } from '@/lib/db';
-import { usersTable, workflowsTable, workflowNodesTable, workflowConnectionsTable } from '@/schema';
-import { eq } from 'drizzle-orm';
 import { getServerSession } from 'next-auth/next';
 import { isRateLimited } from '@/lib/rate-limit';
 
-// Mock the database
 jest.mock('@/lib/db', () => ({
   db: {
     select: jest.fn(),
@@ -17,98 +14,97 @@ jest.mock('@/lib/db', () => ({
   }
 }));
 
-// Mock schema
 jest.mock('@/schema', () => ({
-  workflowsTable: {},
-  workflowNodesTable: {},
-  workflowConnectionsTable: {},
-  usersTable: {}
+  workflowsTable: { id: 'id', userId: 'user_id' },
+  workflowNodesTable: { workflowId: 'workflow_id' },
+  workflowConnectionsTable: { workflowId: 'workflow_id' },
+  usersTable: { email: 'email', apiTokenHash: 'api_token_hash' }
 }));
 
-// Mock drizzle-orm
 jest.mock('drizzle-orm', () => ({
   eq: jest.fn(),
   and: jest.fn()
 }));
 
-// Mock next-auth
 jest.mock('next-auth/next', () => ({
   getServerSession: jest.fn()
 }));
 
-// Mock auth options
 jest.mock('@/pages/api/auth/[...nextauth]', () => ({
   authOptions: {}
 }));
 
-// Mock rate limiting
 jest.mock('@/lib/rate-limit', () => ({
   isRateLimited: jest.fn()
 }));
+
+jest.mock('@/lib/encryption', () => ({
+  encrypt: jest.fn((value: string) => value),
+  decrypt: jest.fn((value: string | null | undefined) => value ?? null),
+  hashValue: jest.fn((value: string) => value),
+  encryptConfigSecrets: jest.fn((config: Record<string, unknown>) => config),
+  decryptConfigSecrets: jest.fn((config: Record<string, unknown>) => config),
+}));
+
+function selectLimit(rows: unknown[]) {
+  return {
+    from: jest.fn().mockReturnValue({
+      where: jest.fn().mockReturnValue({
+        limit: jest.fn().mockResolvedValue(rows),
+      }),
+    }),
+  };
+}
+
+function selectWhere(rows: unknown[]) {
+  return {
+    from: jest.fn().mockReturnValue({
+      where: jest.fn().mockResolvedValue(rows),
+    }),
+  };
+}
 
 describe('/api/workflow/[id]', () => {
   const mockDb = db as jest.Mocked<typeof db>;
   const mockGetServerSession = getServerSession as jest.MockedFunction<typeof getServerSession>;
   const mockIsRateLimited = isRateLimited as jest.MockedFunction<typeof isRateLimited>;
 
+  const user = { id: 'user-123', email: 'test@example.com' };
+  const workflow = {
+    id: 123,
+    userId: 'user-123',
+    name: 'Test Workflow',
+    description: 'Test description',
+    webhookSecret: null,
+  };
+
   beforeEach(() => {
     jest.clearAllMocks();
 
-    // Default mocks
     mockGetServerSession.mockResolvedValue({
       user: { email: 'test@example.com' }
-    });
+    } as never);
 
     mockIsRateLimited.mockResolvedValue(false);
 
-    // Mock user lookup - need to handle multiple calls
-    const mockUserSelect = {
-      from: jest.fn().mockReturnValue({
-        where: jest.fn().mockReturnValue({
-          limit: jest.fn().mockResolvedValue([{
-            id: 'user-123',
-            email: 'test@example.com'
-          }])
-        })
-      })
-    };
-
-    // Mock workflow lookup
-    const mockWorkflowSelect = {
-      from: jest.fn().mockReturnValue({
-        where: jest.fn().mockReturnValue({
-          limit: jest.fn().mockResolvedValue([{
-            id: 123,
-            userId: 'user-123',
-            name: 'Test Workflow',
-            description: 'Test description'
-          }])
-        })
-      })
-    };
-
-    // Set up select mock to return different results for different calls
     mockDb.select
-      .mockReturnValueOnce(mockWorkflowSelect) // First call for workflow lookup
-      .mockReturnValueOnce(mockUserSelect) // Second call for user lookup
-      .mockReturnValue(mockUserSelect); // Subsequent calls for user lookup
+      .mockReturnValueOnce(selectLimit([user]) as never)
+      .mockReturnValueOnce(selectLimit([workflow]) as never)
+      .mockReturnValue(selectLimit([user]) as never);
 
-    // Mock transaction to call callback but skip actual DB operations
     mockDb.transaction.mockImplementation(async (callback) => {
-      // Call the callback with a mock tx that does nothing
       const mockQueryBuilder = {
         where: jest.fn().mockResolvedValue(undefined)
       };
       await callback({
-        delete: jest.fn((table) => {
-          console.log('tx.delete called with table:', table);
-          return mockQueryBuilder;
-        }),
-        insert: jest.fn().mockResolvedValue(undefined),
-        update: jest.fn((table) => ({
-          set: jest.fn((data) => mockQueryBuilder)
+        delete: jest.fn(() => mockQueryBuilder),
+        insert: jest.fn(() => ({
+          values: jest.fn().mockResolvedValue(undefined),
+        })),
+        update: jest.fn(() => ({
+          set: jest.fn(() => mockQueryBuilder)
         }))
-      });
+      } as never);
     });
   });
 
@@ -149,33 +145,12 @@ describe('/api/workflow/[id]', () => {
         }
       });
 
-      // Mock transaction
-      const mockQueryBuilder = {
-        where: jest.fn().mockResolvedValue(undefined)
-      };
-      const mockInsertBuilder = {
-        values: jest.fn().mockResolvedValue(undefined)
-      };
-      const mockTx = {
-        delete: jest.fn((table) => {
-          console.log('tx.delete called with table:', table);
-          return mockQueryBuilder;
-        }),
-        insert: jest.fn((table) => {
-          console.log('tx.insert called with table:', table);
-          return mockInsertBuilder;
-        })
-      };
-      mockDb.transaction.mockImplementation((callback) => callback(mockTx));
-
       await handler(req, res);
 
       expect(res._getStatusCode()).toBe(200);
       const responseData = JSON.parse(res._getData());
       expect(responseData.success).toBe(true);
       expect(responseData.message).toBe('Workflow saved successfully');
-
-      // Verify transaction was called
       expect(mockDb.transaction).toHaveBeenCalled();
     });
 
@@ -184,7 +159,7 @@ describe('/api/workflow/[id]', () => {
         method: 'POST',
         query: { id: '123' },
         body: {
-          nodes: 'invalid', // Should be an array
+          nodes: 'invalid',
           connections: []
         }
       });
@@ -214,34 +189,11 @@ describe('/api/workflow/[id]', () => {
       expect(responseData.message).toBe('You must be signed in to access this resource');
     });
 
-    it.skip('should return 404 for non-existent workflow', async () => {
-      // Mock session
-      mockGetServerSession.mockResolvedValue({
-        user: { email: 'test@example.com' }
-      });
-
-      mockIsRateLimited.mockResolvedValue(false);
-
-      // Mock user lookup
-      mockDb.select.mockReturnValueOnce({
-        from: jest.fn().mockReturnValue({
-          where: jest.fn().mockReturnValue({
-            limit: jest.fn().mockResolvedValue([{
-              id: 'user-123',
-              email: 'test@example.com'
-            }])
-          })
-        })
-      } as never);
-
-      // Mock workflow not found
-      mockDb.select.mockReturnValueOnce({
-        from: jest.fn().mockReturnValue({
-          where: jest.fn().mockReturnValue({
-            limit: jest.fn().mockResolvedValue([])
-          })
-        })
-      } as never);
+    it('should return 404 for non-existent workflow', async () => {
+      mockDb.select.mockReset();
+      mockDb.select
+        .mockReturnValueOnce(selectLimit([user]) as never)
+        .mockReturnValueOnce(selectLimit([]) as never);
 
       const { req, res } = createMocks({
         method: 'POST',
@@ -277,68 +229,30 @@ describe('/api/workflow/[id]', () => {
 
   describe('GET /api/workflow/[id] - Load workflow', () => {
     it('should load workflow with nodes and connections', async () => {
-      // Ensure session is mocked for this test
-      mockGetServerSession.mockResolvedValue({
-        user: { email: 'test@example.com' }
-      });
-
-      // Mock nodes and connections - need to handle the workflow lookup, user lookup, nodes, and connections
-      const mockNodesSelect = {
-        from: jest.fn().mockReturnValue({
-          where: jest.fn().mockResolvedValue([
-            {
-              id: 'node-1',
-              workflowId: 123,
-              type: 'entry',
-              positionX: 100,
-              positionY: 100,
-              label: 'Test Entry',
-              config: JSON.stringify({
-                fields: [{ id: 'field-1', key: 'Name', type: 'text' }]
-              })
-            }
-          ])
-        })
-      };
-
-      const mockConnectionsSelect = {
-        from: jest.fn().mockReturnValue({
-          where: jest.fn().mockResolvedValue([
-            {
-              workflowId: 123,
-              fromNodeId: 'node-1',
-              toNodeId: 'node-2'
-            }
-          ])
-        })
-      };
-
-      // Override the default select mocks for this test
+      mockDb.select.mockReset();
       mockDb.select
-        .mockReturnValueOnce({
-          from: jest.fn().mockReturnValue({
-            where: jest.fn().mockReturnValue({
-              limit: jest.fn().mockResolvedValue([{
-                id: 123,
-                userId: 'user-123',
-                name: 'Test Workflow',
-                description: 'Test description'
-              }])
+        .mockReturnValueOnce(selectLimit([user]) as never)
+        .mockReturnValueOnce(selectLimit([workflow]) as never)
+        .mockReturnValueOnce(selectWhere([
+          {
+            id: 'node-1',
+            workflowId: 123,
+            type: 'entry',
+            positionX: 100,
+            positionY: 100,
+            label: 'Test Entry',
+            config: JSON.stringify({
+              fields: [{ id: 'field-1', key: 'Name', type: 'text' }]
             })
-          })
-        } as never) // workflow lookup
-        .mockReturnValueOnce({
-          from: jest.fn().mockReturnValue({
-            where: jest.fn().mockReturnValue({
-              limit: jest.fn().mockResolvedValue([{
-                id: 'user-123',
-                email: 'test@example.com'
-              }])
-            })
-          })
-        } as never) // user lookup
-        .mockReturnValueOnce(mockNodesSelect) // nodes
-        .mockReturnValueOnce(mockConnectionsSelect); // connections
+          }
+        ]) as never)
+        .mockReturnValueOnce(selectWhere([
+          {
+            workflowId: 123,
+            fromNodeId: 'node-1',
+            toNodeId: 'node-2'
+          }
+        ]) as never);
 
       const { req, res } = createMocks({
         method: 'GET',

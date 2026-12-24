@@ -161,12 +161,49 @@ impl Store {
     }
 
     /// Claim the next queued job. Uses `FOR UPDATE SKIP LOCKED` so two workers
-    /// never take the same row.
+    /// never take the same row. Jobs that already reached `max_attempts` stay
+    /// unclaimed so they can be failed instead of looping.
     pub async fn claim_job(&self, worker_id: &str) -> StoreResult<Option<JobRow>> {
         let mut tx = self.pool.begin().await?;
         let claimed = claim_job_tx(&mut tx, worker_id).await?;
         tx.commit().await?;
         Ok(claimed)
+    }
+
+    /// Extend a running job's lock so the reaper does not steal a live worker.
+    pub async fn heartbeat_job(&self, job_id: i32, worker_id: &str) -> StoreResult<bool> {
+        let result = sqlx::query!(
+            r#"
+            UPDATE execution_jobs
+            SET locked_at = now()
+            WHERE id = $1
+              AND locked_by = $2
+              AND status = 'running'
+            "#,
+            job_id,
+            worker_id
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected() > 0)
+    }
+
+    /// Mark queued jobs that already exhausted `max_attempts` as failed.
+    pub async fn fail_exhausted_jobs(&self) -> StoreResult<u64> {
+        let result = sqlx::query!(
+            r#"
+            UPDATE execution_jobs
+            SET status = 'failed',
+                last_error = COALESCE(last_error, 'max attempts exceeded'),
+                locked_by = NULL,
+                locked_at = NULL
+            WHERE status = 'queued'
+              AND attempts >= max_attempts
+            "#
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected())
     }
 
     pub async fn finish_job(
@@ -193,16 +230,23 @@ impl Store {
         Ok(())
     }
 
-    /// Re-queue jobs whose lock is older than `timeout`.
+    /// Re-queue jobs whose lock is older than `timeout`. Jobs that already
+    /// reached `max_attempts` become terminal failures instead of looping.
     pub async fn reap_stale_locks(&self, timeout: Duration) -> StoreResult<u64> {
         let cutoff = Utc::now().naive_utc() - timeout;
         let result = sqlx::query!(
             r#"
             UPDATE execution_jobs
-            SET status = 'queued',
+            SET status = CASE
+                    WHEN attempts >= max_attempts THEN 'failed'
+                    ELSE 'queued'
+                END,
                 locked_by = NULL,
                 locked_at = NULL,
-                last_error = 'stale lock reaped'
+                last_error = CASE
+                    WHEN attempts >= max_attempts THEN 'max attempts exceeded'
+                    ELSE 'stale lock reaped'
+                END
             WHERE status = 'running'
               AND locked_at IS NOT NULL
               AND locked_at < $1
@@ -211,7 +255,8 @@ impl Store {
         )
         .execute(&self.pool)
         .await?;
-        let count = result.rows_affected();
+        let exhausted = self.fail_exhausted_jobs().await?;
+        let count = result.rows_affected() + exhausted;
         if count > 0 {
             info!(count, "reaped stale job locks");
         }
@@ -344,6 +389,7 @@ async fn claim_job_tx(
             FROM execution_jobs
             WHERE status = 'queued'
               AND run_after <= now()
+              AND attempts < max_attempts
             ORDER BY id
             FOR UPDATE SKIP LOCKED
             LIMIT 1

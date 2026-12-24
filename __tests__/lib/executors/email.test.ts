@@ -41,13 +41,29 @@ function createMockContext(overrides?: Partial<ExecutionContext>): ExecutionCont
 
 describe('executeEmail', () => {
   let mockResendSend: jest.Mock;
+  const originalApiKey = process.env.RESEND_API_KEY;
+  const originalFrom = process.env.RESEND_FROM_EMAIL;
 
   beforeEach(() => {
     jest.clearAllMocks();
+    process.env.RESEND_API_KEY = 're_test_key';
     mockResendSend = jest.fn().mockResolvedValue({ error: null });
     (Resend as unknown as jest.Mock).mockImplementation(() => ({
       emails: { send: mockResendSend },
     }));
+  });
+
+  afterAll(() => {
+    if (originalApiKey === undefined) {
+      delete process.env.RESEND_API_KEY;
+    } else {
+      process.env.RESEND_API_KEY = originalApiKey;
+    }
+    if (originalFrom === undefined) {
+      delete process.env.RESEND_FROM_EMAIL;
+    } else {
+      process.env.RESEND_FROM_EMAIL = originalFrom;
+    }
   });
 
   it('sends email successfully', async () => {
@@ -116,7 +132,7 @@ describe('executeEmail', () => {
     expect(result.success).toBe(false);
     expect(result.error).toBe('Network timeout');
     expect(context.logger.error).toHaveBeenCalledWith(
-      'Email send failed',
+      'Resend send failed',
       expect.objectContaining({ error: 'Network timeout' })
     );
   });
