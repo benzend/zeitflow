@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE execution_jobs\n            SET status = 'queued',\n                locked_by = NULL,\n                locked_at = NULL,\n                last_error = 'stale lock reaped'\n            WHERE status = 'running'\n              AND locked_at IS NOT NULL\n              AND locked_at < $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamp"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dd5f086636f42e2db22b4040fa290a371c5f25179b9717167b26c504888b0668"
+}

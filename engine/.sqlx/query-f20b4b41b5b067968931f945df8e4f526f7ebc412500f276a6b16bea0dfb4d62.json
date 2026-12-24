@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE execution_steps\n            SET status = $2,\n                output = $3,\n                error = $4,\n                finished_at = now()\n            WHERE id = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f20b4b41b5b067968931f945df8e4f526f7ebc412500f276a6b16bea0dfb4d62"
+}

@@ -1,0 +1,30 @@
+[package]
+name = "zf-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+description = "sqlx repositories for workflows, executions, jobs, and steps"
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde", "clock"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sqlx = { version = "0.9", default-features = false, features = [
+    "runtime-tokio",
+    "tls-rustls",
+    "postgres",
+    "macros",
+    "chrono",
+] }
+thiserror = "2"
+tracing = "0.1"
+zf-core = { version = "0.1.0", path = "../zf-core" }
+
+[dev-dependencies]
+chrono = { version = "0.4", features = ["clock"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

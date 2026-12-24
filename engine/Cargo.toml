@@ -1,6 +1,14 @@
 [workspace]
 resolver = "3"
-members = ["crates/zf-core", "crates/zf-parity"]
+members = [
+    "crates/zf-core",
+    "crates/zf-parity",
+    "crates/zf-store",
+    "crates/zf-connector-api",
+    "crates/zf-engine",
+    "crates/zf-connector-node",
+    "crates/zf-worker",
+]
 
 [workspace.package]
 edition = "2024"
