@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   executionStepsTable,
@@ -21,6 +21,9 @@ export const config = {
   },
 };
 
+/** Hard cap while streaming the raw callback body. */
+export const MAX_CALLBACK_BODY_BYTES = 1_048_576;
+
 interface CallbackBody {
   executionId: number;
   nodeId: string;
@@ -33,12 +36,41 @@ interface CallbackBody {
   entryType?: string;
 }
 
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super("Payload too large");
+    this.name = "PayloadTooLargeError";
+  }
+}
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
   if (req.method !== "POST") {
     return res.status(405).json({ success: false, error: "Method not allowed" });
+  }
+
+  let rawBody: string;
+  try {
+    rawBody = await readRawBody(req, MAX_CALLBACK_BODY_BYTES);
+  } catch (error) {
+    if (error instanceof PayloadTooLargeError) {
+      return res.status(413).json({ success: false, error: "Payload too large" });
+    }
+    throw error;
+  }
+
+  // Authenticate before touching the rate limiter so unsigned traffic cannot
+  // exhaust the 600 rpm bucket that legitimate workers share.
+  const verified = verifyInternalRequest({
+    secret: process.env.ZF_INTERNAL_SECRET,
+    timestampHeader: req.headers["x-zf-timestamp"],
+    signatureHeader: req.headers["x-zf-signature"],
+    body: rawBody,
+  });
+  if (!verified.ok) {
+    return res.status(401).json({ success: false, error: verified.error });
   }
 
   const clientIp =
@@ -58,17 +90,6 @@ export default async function handler(
     return res.status(429).json({ success: false, error: "Rate limited" });
   }
 
-  const rawBody = await readRawBody(req);
-  const verified = verifyInternalRequest({
-    secret: process.env.ZF_INTERNAL_SECRET,
-    timestampHeader: req.headers["x-zf-timestamp"],
-    signatureHeader: req.headers["x-zf-signature"],
-    body: rawBody,
-  });
-  if (!verified.ok) {
-    return res.status(401).json({ success: false, error: verified.error });
-  }
-
   let body: CallbackBody;
   try {
     body = JSON.parse(rawBody) as CallbackBody;
@@ -85,10 +106,31 @@ export default async function handler(
     return res.status(400).json({ success: false, error: "Invalid callback payload" });
   }
 
+  const [execution] = await db
+    .select()
+    .from(workflowExecutionsTable)
+    .where(eq(workflowExecutionsTable.id, body.executionId))
+    .limit(1);
+  if (!execution) {
+    return res.status(404).json({ success: false, error: "Execution not found" });
+  }
+  if (execution.engine !== "rust") {
+    return res.status(409).json({
+      success: false,
+      error: "Execution is not running on the Rust engine",
+    });
+  }
+
   const existing = await db
     .select()
     .from(executionStepsTable)
-    .where(eq(executionStepsTable.idempotencyKey, body.idempotencyKey))
+    .where(
+      and(
+        eq(executionStepsTable.idempotencyKey, body.idempotencyKey),
+        eq(executionStepsTable.executionId, body.executionId),
+        eq(executionStepsTable.nodeId, body.nodeId),
+      ),
+    )
     .limit(1);
   if (existing[0]?.status === "succeeded" && existing[0].output) {
     try {
@@ -99,13 +141,11 @@ export default async function handler(
     }
   }
 
-  const [execution] = await db
-    .select()
-    .from(workflowExecutionsTable)
-    .where(eq(workflowExecutionsTable.id, body.executionId))
-    .limit(1);
-  if (!execution) {
-    return res.status(404).json({ success: false, error: "Execution not found" });
+  if (execution.status !== "running") {
+    return res.status(409).json({
+      success: false,
+      error: "Execution is not running",
+    });
   }
 
   const dbNodes = await db
@@ -183,10 +223,27 @@ export default async function handler(
   }
 }
 
-async function readRawBody(req: NextApiRequest): Promise<string> {
+async function readRawBody(
+  req: NextApiRequest,
+  maxBytes: number,
+): Promise<string> {
+  const contentLengthHeader = req.headers["content-length"];
+  if (typeof contentLengthHeader === "string") {
+    const contentLength = Number(contentLengthHeader);
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+      throw new PayloadTooLargeError();
+    }
+  }
+
   const chunks: Buffer[] = [];
+  let total = 0;
   for await (const chunk of req) {
-    chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+    const buffer = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
+    total += buffer.length;
+    if (total > maxBytes) {
+      throw new PayloadTooLargeError();
+    }
+    chunks.push(buffer);
   }
   return Buffer.concat(chunks).toString("utf8");
 }

@@ -331,7 +331,7 @@ export const executionStepsTable = pgTable("execution_steps", {
     .references(() => workflowExecutionsTable.id, { onDelete: "cascade" }),
   nodeId: text("node_id").notNull(),
   attempt: integer("attempt").notNull().default(1),
-  status: text("status").notNull().default("pending"), // pending, running, succeeded, failed, skipped, paused
+  status: text("status").notNull().default("pending"), // pending, running, succeeded, failed, skipped, paused, delivery_uncertain
   input: text("input"), // JSON
   output: text("output"), // JSON
   error: text("error"),

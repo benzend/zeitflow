@@ -4,7 +4,7 @@
  */
 
 export function rustEngineKillSwitchOn(
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.Dict<string> = process.env,
 ): boolean {
   const value = env.ZF_ENGINE_KILL_SWITCH;
   return value === "1" || value === "true";
@@ -12,7 +12,7 @@ export function rustEngineKillSwitchOn(
 
 export function shouldEnqueueRustEngine(
   workflow: { engine?: string | null },
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.Dict<string> = process.env,
 ): boolean {
   if (rustEngineKillSwitchOn(env)) {
     return false;

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        UPDATE execution_jobs\n        SET status = 'running',\n            locked_by = $1,\n            locked_at = now(),\n            attempts = attempts + 1\n        WHERE id = (\n            SELECT id\n            FROM execution_jobs\n            WHERE status = 'queued'\n              AND run_after <= now()\n            ORDER BY id\n            FOR UPDATE SKIP LOCKED\n            LIMIT 1\n        )\n        RETURNING id, execution_id, status, attempts, max_attempts, run_after, locked_by, locked_at, last_error\n        ",
+  "query": "\n        UPDATE execution_jobs\n        SET status = 'running',\n            locked_by = $1,\n            locked_at = now(),\n            attempts = attempts + 1\n        WHERE id = (\n            SELECT id\n            FROM execution_jobs\n            WHERE status = 'queued'\n              AND run_after <= now()\n              AND attempts < max_attempts\n            ORDER BY id\n            FOR UPDATE SKIP LOCKED\n            LIMIT 1\n        )\n        RETURNING id, execution_id, status, attempts, max_attempts, run_after, locked_by, locked_at, last_error\n        ",
   "describe": {
     "columns": [
       {
@@ -120,5 +120,5 @@
       true
     ]
   },
-  "hash": "8549cc5c5bf96fbcea68d2c211c1fc873c1203bf8e826a471117a360b1ae1a7d"
+  "hash": "4916c968c59c9e51094c9d0e1fa02d48a0e2a1c8edafbaecc1871cff87b08bdc"
 }

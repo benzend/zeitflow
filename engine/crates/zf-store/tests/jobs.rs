@@ -8,19 +8,12 @@ fn database_url() -> Option<String> {
         .filter(|url| !url.is_empty())
 }
 
-#[tokio::test]
-async fn claim_uses_skip_locked_and_reaper_requeues() {
-    let Some(url) = database_url() else {
-        return;
-    };
-    let store = Store::connect(&url).await.expect("connect");
-
+async fn seed_execution(store: &Store) -> i32 {
     sqlx::query("DELETE FROM execution_jobs")
         .execute(store.pool())
         .await
         .expect("clear jobs");
 
-    // Need a real execution row because of the foreign key.
     let user_id = format!("store-test-{}", std::process::id());
     sqlx::query("INSERT INTO users (id, email) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING")
         .bind(&user_id)
@@ -35,14 +28,23 @@ async fn claim_uses_skip_locked_and_reaper_requeues() {
     .fetch_one(store.pool())
     .await
     .expect("workflow");
-    let execution_id: i32 = sqlx::query_scalar(
+    sqlx::query_scalar(
         "INSERT INTO workflow_executions (workflow_id, user_id, status, engine) VALUES ($1, $2, 'queued', 'rust') RETURNING id",
     )
     .bind(workflow_id)
     .bind(&user_id)
     .fetch_one(store.pool())
     .await
-    .expect("execution");
+    .expect("execution")
+}
+
+#[tokio::test]
+async fn claim_uses_skip_locked_and_reaper_requeues() {
+    let Some(url) = database_url() else {
+        return;
+    };
+    let store = Store::connect(&url).await.expect("connect");
+    let execution_id = seed_execution(&store).await;
 
     let job = store.enqueue_job(execution_id).await.expect("enqueue");
     let claimed = store
@@ -76,4 +78,76 @@ async fn claim_uses_skip_locked_and_reaper_requeues() {
         .expect("reclaim")
         .expect("job");
     assert_eq!(reclaimed.id, job.id);
+}
+
+#[tokio::test]
+async fn heartbeat_extends_lock_so_reaper_leaves_live_jobs() {
+    let Some(url) = database_url() else {
+        return;
+    };
+    let store = Store::connect(&url).await.expect("connect");
+    let execution_id = seed_execution(&store).await;
+    let job = store.enqueue_job(execution_id).await.expect("enqueue");
+    store
+        .claim_job("worker-live")
+        .await
+        .expect("claim")
+        .expect("job");
+
+    sqlx::query(
+        "UPDATE execution_jobs SET locked_at = now() - interval '10 minutes' WHERE id = $1",
+    )
+    .bind(job.id)
+    .execute(store.pool())
+    .await
+    .expect("age lock");
+
+    let beat = store
+        .heartbeat_job(job.id, "worker-live")
+        .await
+        .expect("heartbeat");
+    assert!(beat);
+
+    let reaped = store
+        .reap_stale_locks(chrono::Duration::seconds(60))
+        .await
+        .expect("reap");
+    assert_eq!(reaped, 0);
+
+    let stolen = store.claim_job("worker-thief").await.expect("claim");
+    assert!(stolen.is_none());
+}
+
+#[tokio::test]
+async fn exhausted_jobs_fail_instead_of_looping() {
+    let Some(url) = database_url() else {
+        return;
+    };
+    let store = Store::connect(&url).await.expect("connect");
+    let execution_id = seed_execution(&store).await;
+    let job = store.enqueue_job(execution_id).await.expect("enqueue");
+
+    sqlx::query(
+        "UPDATE execution_jobs SET status = 'running', attempts = max_attempts, locked_by = 'worker-a', locked_at = now() - interval '10 minutes' WHERE id = $1",
+    )
+    .bind(job.id)
+    .execute(store.pool())
+    .await
+    .expect("exhaust");
+
+    let reaped = store
+        .reap_stale_locks(chrono::Duration::seconds(60))
+        .await
+        .expect("reap");
+    assert!(reaped >= 1);
+
+    let status: String = sqlx::query_scalar("SELECT status FROM execution_jobs WHERE id = $1")
+        .bind(job.id)
+        .fetch_one(store.pool())
+        .await
+        .expect("status");
+    assert_eq!(status, "failed");
+
+    let claimed = store.claim_job("worker-b").await.expect("claim");
+    assert!(claimed.is_none());
 }
