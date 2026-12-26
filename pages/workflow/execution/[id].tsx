@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { Button } from "@/components/Button";
 import ThemeToggle from '@/components/ThemeToggle';
 import ProfileDropdown from "@/components/ProfileDropdown";
+import AmbientNavLink from "@/components/AmbientNavLink";
 import ExecutionDetailsSkeleton from "@/components/ExecutionDetailsSkeleton";
 import ExecutionLogViewer from "@/components/ExecutionLogViewer";
 
@@ -220,6 +221,12 @@ export default function ExecutionDetails() {
               <Button href="/workflows" variant="tertiary" className="!bg-transparent !p-0 underline hover:text-primary-light">
                 Workflows
               </Button>
+            </li>
+            <li>
+              <span className="text-foreground-light">/</span>
+            </li>
+            <li>
+              <AmbientNavLink />
             </li>
             <li>
               <span className="text-foreground-light">/</span>

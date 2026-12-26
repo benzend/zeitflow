@@ -314,7 +314,18 @@ describe('/api/workflow/[id]', () => {
       };
 
       // Override the default select mocks for this test
+      mockDb.select.mockReset();
       mockDb.select
+        .mockReturnValueOnce({
+          from: jest.fn().mockReturnValue({
+            where: jest.fn().mockReturnValue({
+              limit: jest.fn().mockResolvedValue([{
+                id: 'user-123',
+                email: 'test@example.com'
+              }])
+            })
+          })
+        } as never) // user lookup (apiHandler resolves the session user first)
         .mockReturnValueOnce({
           from: jest.fn().mockReturnValue({
             where: jest.fn().mockReturnValue({
@@ -327,16 +338,6 @@ describe('/api/workflow/[id]', () => {
             })
           })
         } as never) // workflow lookup
-        .mockReturnValueOnce({
-          from: jest.fn().mockReturnValue({
-            where: jest.fn().mockReturnValue({
-              limit: jest.fn().mockResolvedValue([{
-                id: 'user-123',
-                email: 'test@example.com'
-              }])
-            })
-          })
-        } as never) // user lookup
         .mockReturnValueOnce(mockNodesSelect) // nodes
         .mockReturnValueOnce(mockConnectionsSelect); // connections
 

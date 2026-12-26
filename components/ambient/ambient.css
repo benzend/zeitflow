@@ -1,0 +1,547 @@
+.ambient-shell[data-theme='dark'] {
+  --bg-canvas: #0b0c0c;
+  --bg-surface: #171918;
+  --bg-elevated: #202322;
+  --bg-subtle: #1c1f1e;
+  --glass-topbar: rgba(15, 16, 16, 0.72);
+  --glass-card: rgba(23, 25, 24, 0.9);
+  --glass-card-strong: rgba(23, 25, 24, 0.95);
+  --glass-user: rgba(32, 35, 34, 0.94);
+  --glass-review: rgba(49, 35, 10, 0.46);
+  --fg: #f4f4f2;
+  --fg-muted: #a6aba8;
+  --fg-subtle: #929894;
+  --border: #2e3230;
+  --border-strong: #434946;
+  --primary: #a3e635;
+  --primary-hover: #bef264;
+  --primary-invert: #0a1403;
+  --primary-soft: #1a290c;
+  --primary-soft-fg: #bef264;
+  --focus-ring: #a3e635;
+  --run-queued-bg: #22262b;
+  --run-queued-border: #3f4652;
+  --run-queued-fg: #d1d5db;
+  --run-running-bg: #152440;
+  --run-running-border: #2563eb;
+  --run-running-fg: #93c5fd;
+  --run-review-bg: #31230a;
+  --run-review-border: #d97706;
+  --run-review-fg: #fcd34d;
+  --run-completed-bg: #0f291a;
+  --run-completed-border: #15803d;
+  --run-completed-fg: #86efac;
+  --run-failed-bg: #331316;
+  --run-failed-border: #b91c1c;
+  --run-failed-fg: #fca5a5;
+}
+
+.ambient-shell[data-theme='light'] {
+  --bg-canvas: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #f1f3f1;
+  --glass-topbar: rgba(255, 255, 255, 0.82);
+  --glass-card: rgba(255, 255, 255, 0.92);
+  --glass-card-strong: rgba(255, 255, 255, 0.97);
+  --glass-user: rgba(243, 246, 243, 0.96);
+  --glass-review: rgba(254, 243, 199, 0.72);
+  --fg: #141413;
+  --fg-muted: #4b5058;
+  --fg-subtle: #575c65;
+  --border: #d5d0ca;
+  --border-strong: #b8b1a9;
+  --primary: #005a1a;
+  --primary-hover: #004714;
+  --primary-invert: #ffffff;
+  --primary-soft: #e3f2e8;
+  --primary-soft-fg: #004d16;
+  --focus-ring: #005a1a;
+  --run-queued-bg: #eceef2;
+  --run-queued-border: #c5ccd6;
+  --run-queued-fg: #334155;
+  --run-running-bg: #e6f0ff;
+  --run-running-border: #93c5fd;
+  --run-running-fg: #1d4ed8;
+  --run-review-bg: #fef3c7;
+  --run-review-border: #d97706;
+  --run-review-fg: #92400e;
+  --run-completed-bg: #dcfce7;
+  --run-completed-border: #86efac;
+  --run-completed-fg: #166534;
+  --run-failed-bg: #fee2e2;
+  --run-failed-border: #fca5a5;
+  --run-failed-fg: #991b1b;
+}
+
+.ambient-shell {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+  color: var(--fg);
+  font-family: var(--font-geist-sans), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.ambient-shell *,
+.ambient-shell *::before,
+.ambient-shell *::after {
+  box-sizing: border-box;
+}
+
+.ambient-shell :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.ambient-orb-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+.ambient-topbar {
+  position: relative;
+  z-index: 4;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px;
+  background: var(--glass-topbar);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
+}
+
+.ambient-topbar-left,
+.ambient-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ambient-mark {
+  display: inline-flex;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.ambient-mode-tag {
+  font-family: var(--font-geist-mono), var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-soft-fg);
+  border: 1px solid var(--border);
+}
+
+.ambient-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ambient-nav-links a {
+  color: var(--fg-muted);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.ambient-nav-links a:hover {
+  color: var(--fg);
+}
+
+.ambient-return-voice,
+.ambient-status-pill,
+.ambient-preview-bar button,
+.ambient-whisper,
+.ambient-run-card button,
+.ambient-composer button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.ambient-return-voice {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--fg);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.ambient-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--fg);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ambient-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+}
+
+.ambient-status-dot[data-tone='blue'] {
+  background: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+}
+
+.ambient-status-dot[data-tone='amber'] {
+  background: #d97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.2);
+}
+
+.ambient-status-dot[data-tone='muted'] {
+  background: var(--fg-subtle);
+  box-shadow: none;
+}
+
+.ambient-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ambient-idle-copy,
+.ambient-live-layer,
+.ambient-review-layer {
+  position: absolute;
+  inset: 58px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 24px 20px 36px;
+  pointer-events: none;
+}
+
+.ambient-idle-copy > *,
+.ambient-live-layer > *,
+.ambient-review-layer > * {
+  pointer-events: auto;
+}
+
+.ambient-whisper-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 720px;
+}
+
+.ambient-whisper {
+  border: 1px solid var(--border);
+  background: var(--glass-card);
+  color: var(--fg-muted);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.ambient-whisper:hover {
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+
+.ambient-live-card,
+.ambient-thinking-card,
+.ambient-speaking-card,
+.ambient-review-card {
+  width: min(560px, calc(100vw - 32px));
+  background: var(--glass-card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px 18px;
+  backdrop-filter: blur(16px);
+}
+
+.ambient-review-card {
+  background: var(--glass-review);
+  border-color: var(--run-review-border);
+}
+
+.ambient-live-card p,
+.ambient-thinking-card p,
+.ambient-speaking-card p,
+.ambient-review-card p {
+  margin: 0;
+  color: var(--fg);
+  line-height: 1.5;
+}
+
+.ambient-kicker {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-geist-mono), var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--fg-subtle);
+  letter-spacing: 0.04em;
+}
+
+.ambient-thread {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 20px 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ambient-message {
+  width: min(640px, 100%);
+  margin: 0 auto;
+  border-radius: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+}
+
+.ambient-message[data-role='user'] {
+  background: var(--glass-user);
+  align-self: flex-end;
+}
+
+.ambient-message[data-role='assistant'] {
+  background: var(--glass-card-strong);
+}
+
+.ambient-composer-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 28px 16px 18px;
+  background: linear-gradient(to top, var(--bg-canvas) 62%, transparent);
+}
+
+.ambient-composer {
+  width: min(720px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--glass-card-strong);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 10px 12px;
+}
+
+.ambient-composer textarea {
+  width: 100%;
+  resize: none;
+  min-height: 44px;
+  max-height: 140px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  outline: none;
+}
+
+.ambient-composer-hints {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--fg-subtle);
+  font-size: 12px;
+}
+
+.ambient-run-card {
+  width: min(640px, 100%);
+  margin: 0 auto;
+  border-radius: 16px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  background: var(--glass-card);
+}
+
+.ambient-run-card[data-status='queued'] {
+  background: var(--run-queued-bg);
+  border-color: var(--run-queued-border);
+  color: var(--run-queued-fg);
+}
+
+.ambient-run-card[data-status='running'] {
+  background: var(--run-running-bg);
+  border-color: var(--run-running-border);
+  color: var(--run-running-fg);
+}
+
+.ambient-run-card[data-status='paused_for_review'] {
+  background: var(--glass-review);
+  border-color: var(--run-review-border);
+  color: var(--run-review-fg);
+}
+
+.ambient-run-card[data-status='completed'] {
+  background: var(--run-completed-bg);
+  border-color: var(--run-completed-border);
+  color: var(--run-completed-fg);
+}
+
+.ambient-run-card[data-status='failed'] {
+  background: var(--run-failed-bg);
+  border-color: var(--run-failed-border);
+  color: var(--run-failed-fg);
+}
+
+.ambient-run-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.ambient-run-meta {
+  font-family: var(--font-geist-mono), var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.ambient-run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ambient-run-card button {
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.ambient-run-card button[data-variant='primary'] {
+  background: var(--primary);
+  color: var(--primary-invert);
+  border-color: var(--primary);
+}
+
+.ambient-run-pulse {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: ambient-dot-pulse 1.2s ease-in-out infinite;
+}
+
+.ambient-trace {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.ambient-preview-bar {
+  position: fixed;
+  top: 62px;
+  left: 8px;
+  right: 8px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 8px;
+  background: var(--glass-card-strong);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.ambient-preview-bar button {
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--fg-muted);
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.ambient-preview-bar button[aria-pressed='true'] {
+  color: var(--primary-invert);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.ambient-nav-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #a3e635;
+  vertical-align: middle;
+}
+
+@keyframes ambient-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 720px) {
+  .ambient-nav-links {
+    display: none;
+  }
+
+  .ambient-topbar {
+    padding: 0 14px;
+  }
+
+  .ambient-composer-hints {
+    flex-direction: column;
+  }
+
+  .ambient-thread {
+    padding-bottom: 240px;
+  }
+}
+
+@media (max-width: 400px) {
+  .ambient-mode-tag,
+  .ambient-mic-label-extra {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-run-pulse,
+  .ambient-status-dot,
+  .ambient-shell * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
