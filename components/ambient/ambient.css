@@ -7,7 +7,7 @@
   --glass-card: rgba(23, 25, 24, 0.9);
   --glass-card-strong: rgba(23, 25, 24, 0.95);
   --glass-user: rgba(32, 35, 34, 0.94);
-  --glass-review: rgba(49, 35, 10, 0.46);
+  --glass-review: rgba(30, 23, 12, 0.92);
   --fg: #f4f4f2;
   --fg-muted: #a6aba8;
   --fg-subtle: #929894;
@@ -75,6 +75,7 @@
 }
 
 .ambient-shell {
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   position: relative;
   height: 100dvh;
   overflow: hidden;
@@ -304,7 +305,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 20px 20px 200px;
+  padding: 20px 20px 156px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -361,6 +362,11 @@
   outline: none;
 }
 
+.ambient-composer textarea::placeholder {
+  color: var(--fg-subtle);
+  opacity: 1;
+}
+
 .ambient-composer-hints {
   display: flex;
   justify-content: space-between;
@@ -394,6 +400,25 @@
   background: var(--glass-review);
   border-color: var(--run-review-border);
   color: var(--run-review-fg);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+.ambient-shell[data-theme='dark'][data-state='active'] .ambient-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 12, 12, 0.58);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ambient-shell[data-state='active'] .ambient-thread {
+  position: relative;
+  z-index: 1;
+}
+
+.ambient-shell[data-state='active'] .ambient-composer-dock {
+  z-index: 2;
 }
 
 .ambient-run-card[data-status='completed'] {
@@ -460,21 +485,29 @@
 
 .ambient-preview-bar {
   position: fixed;
-  top: 62px;
-  left: 8px;
-  right: 8px;
+  top: 66px;
+  left: 12px;
+  right: 12px;
   z-index: 6;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   justify-content: flex-start;
   gap: 6px;
-  overflow-x: auto;
+  max-width: calc(100vw - 24px);
   padding: 6px 8px;
   background: var(--glass-card-strong);
   border: 1px solid var(--border);
   border-radius: 12px;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+}
+
+.ambient-shell[data-preview='true'] .ambient-stage {
+  padding-top: 56px;
+}
+
+.ambient-shell[data-preview='true'] .ambient-thread {
+  padding-top: 8px;
 }
 
 .ambient-preview-bar button {
@@ -526,7 +559,11 @@
   }
 
   .ambient-thread {
-    padding-bottom: 240px;
+    padding-bottom: 192px;
+  }
+
+  .ambient-shell[data-preview='true'] .ambient-stage {
+    padding-top: 104px;
   }
 }
 

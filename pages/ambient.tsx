@@ -6,6 +6,11 @@ import { useSession } from 'next-auth/react';
 import { Geist, Geist_Mono } from 'next/font/google';
 import AmbientShell from '@/components/ambient/AmbientShell';
 import { parseForcedState } from '@/lib/ambient/state-machine';
+import {
+  firstQueryValue,
+  readPreviewFlag,
+  shouldRedirectAmbientToSignIn,
+} from '@/lib/ambient/preview';
 import { isAmbientTheme } from '@/lib/ambient/types';
 import type { AmbientState, AmbientTheme } from '@/lib/ambient/types';
 
@@ -19,14 +24,10 @@ const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
 });
 
-function firstQueryValue(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
-
 export default function AmbientPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const preview = firstQueryValue(router.query.preview) === '1';
+  const preview = readPreviewFlag(router.query.preview);
   const queryTheme = firstQueryValue(router.query.theme);
   const queryState = parseForcedState(router.query.state);
 
@@ -37,18 +38,29 @@ export default function AmbientPage() {
   const forcedState = previewState ?? queryState;
 
   useEffect(() => {
-    if (status === 'loading') return;
-    if (!session && !preview) {
+    if (
+      shouldRedirectAmbientToSignIn({
+        routerReady: router.isReady,
+        sessionStatus: status,
+        hasSession: Boolean(session),
+        preview,
+      })
+    ) {
       router.push('/auth/signin');
     }
   }, [session, status, router, preview]);
 
   const fontClass = useMemo(
-    () => `${geistSans.variable} ${geistMono.variable} ${geistSans.className}`,
+    () =>
+      `${geistSans.variable} ${geistMono.variable} ${geistSans.className}`,
     []
   );
 
-  if (status === 'loading' || (!session && !preview)) {
+  if (
+    !router.isReady ||
+    status === 'loading' ||
+    (!session && !preview)
+  ) {
     return (
       <div className={fontClass} style={{ minHeight: '100dvh', background: '#0b0c0c' }} />
     );

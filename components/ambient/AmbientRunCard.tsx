@@ -1,3 +1,4 @@
+import { formatStepStatus } from '@/lib/ambient/format';
 import type { AmbientRun } from '@/lib/ambient/types';
 
 interface AmbientRunCardProps {
@@ -65,7 +66,7 @@ export default function AmbientRunCard({
         <ol className="ambient-trace">
           {run.steps.map((step) => (
             <li key={step.id}>
-              {step.label} · {step.status}
+              {step.label} · {formatStepStatus(step.status)}
             </li>
           ))}
         </ol>

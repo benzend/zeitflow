@@ -5,6 +5,7 @@ import Link from 'next/link';
 import AmbientOrbCanvas from '@/components/ambient/AmbientOrbCanvas';
 import AmbientRunCard from '@/components/ambient/AmbientRunCard';
 import { useAmbientSession } from '@/hooks/useAmbientSession';
+import { formatStepStatus } from '@/lib/ambient/format';
 import { WHISPER_CHIPS } from '@/lib/ambient/types';
 import type { AmbientState, AmbientTheme } from '@/lib/ambient/types';
 import '@/components/ambient/ambient.css';
@@ -60,7 +61,13 @@ export default function AmbientShell({
   );
 
   return (
-    <div className="ambient-shell" data-theme={theme} data-ambient="true">
+    <div
+      className="ambient-shell"
+      data-theme={theme}
+      data-ambient="true"
+      data-state={machine.state}
+      data-preview={preview ? 'true' : 'false'}
+    >
       <AmbientOrbCanvas
         state={machine.state}
         theme={theme}
@@ -229,7 +236,7 @@ export default function AmbientShell({
                     <ol className="ambient-trace">
                       {message.trace.map((step) => (
                         <li key={step.id}>
-                          {step.label} · {step.status}
+                          {step.label} · {formatStepStatus(step.status)}
                         </li>
                       ))}
                     </ol>
@@ -240,7 +247,6 @@ export default function AmbientShell({
                 <AmbientRunCard
                   key={run.id}
                   run={run}
-                  showTrace={session.inspectingTrace && run.status === 'paused_for_review'}
                   onApprove={session.approve}
                   onReject={session.reject}
                   onInspectTrace={session.inspectTrace}

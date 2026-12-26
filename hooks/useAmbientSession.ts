@@ -15,6 +15,7 @@ import {
   isPrintableKeyEvent,
   shouldToggleMute,
 } from '@/lib/ambient/shortcuts';
+import { prefersReducedMotion } from '@/lib/ambient/reduced-motion';
 import { setAmbientSessionActive } from '@/lib/ambient/session-flag';
 import type {
   AmbientMessage,
@@ -130,12 +131,15 @@ export function useAmbientSession({
     let cancelled = false;
     const started = Date.now();
     const localTimers: number[] = [];
+    const reducedMotion = prefersReducedMotion(window);
 
     const tickFake = () => {
       if (cancelled) return;
       const t = (Date.now() - started) / 180;
       setAudioLevel(0.35 + Math.abs(Math.sin(t)) * 0.5);
-      raf = window.requestAnimationFrame(tickFake);
+      if (!reducedMotion) {
+        raf = window.requestAnimationFrame(tickFake);
+      }
     };
 
     const startMic = async () => {
@@ -160,11 +164,15 @@ export function useAmbientSession({
             sum += v * v;
           }
           setAudioLevel(Math.min(1, Math.sqrt(sum / data.length) * 3));
-          raf = window.requestAnimationFrame(loop);
+          if (!reducedMotion) {
+            raf = window.requestAnimationFrame(loop);
+          }
         };
         loop();
       } catch {
-        tickFake();
+        if (!reducedMotion) {
+          tickFake();
+        }
       }
     };
 
@@ -185,7 +193,9 @@ export function useAmbientSession({
       );
     } else {
       dispatch({ type: 'setPartial', value: 'Run the onboarding workflow' });
-      tickFake();
+      if (!reducedMotion) {
+        tickFake();
+      }
     }
 
     return () => {
@@ -255,21 +265,57 @@ export function useAmbientSession({
     beginThinking(text, { stayActive: true, review: /review/i.test(text) });
   }, [beginThinking, machine.composer]);
 
+  const completeApprovedRun = useCallback((runId: string) => {
+    setRuns((prev) =>
+      prev.map((run) =>
+        run.id === runId
+          ? {
+              ...run,
+              status: 'completed',
+              currentStep: 3,
+              totalSteps: 3,
+              durationLabel: '3 steps · 2.4s',
+              steps: run.steps.map((step) => ({ ...step, status: 'completed' })),
+            }
+          : run
+      )
+    );
+  }, []);
+
   const approve = useCallback(
     (runId: string) => {
+      const stayActive = machine.state === 'active';
       setRuns((prev) =>
         prev.map((run) =>
-          run.id === runId ? { ...run, status: 'running', currentStep: 3 } : run
+          run.id === runId
+            ? {
+                ...run,
+                status: 'running',
+                currentStep: 3,
+                totalSteps: 3,
+                steps: run.steps.map((step, index) => ({
+                  ...step,
+                  status: index < 2 ? 'completed' : 'running',
+                })),
+              }
+            : run
         )
       );
+
+      if (stayActive) {
+        appendAssistant('Approved. The invoice workflow is resuming.');
+        schedule(() => completeApprovedRun(runId), 1200);
+        return;
+      }
+
       dispatch({ type: 'approve' });
       schedule(() => {
-        dispatch({ type: 'responseStream' });
+        dispatch({ type: 'forceState', state: 'active' });
         appendAssistant('Approved. The invoice workflow is resuming.');
-        schedule(() => dispatch({ type: 'playbackEnd' }), 1800);
+        schedule(() => completeApprovedRun(runId), 1200);
       }, 900);
     },
-    [appendAssistant, schedule]
+    [appendAssistant, completeApprovedRun, machine.state, schedule]
   );
 
   const reject = useCallback(
@@ -335,7 +381,12 @@ export function useAmbientSession({
     machine,
     messages,
     runs,
-    audioLevel: machine.state === 'listening' ? audioLevel : 0,
+    audioLevel:
+      machine.state === 'listening'
+        ? prefersReducedMotion()
+          ? Math.max(audioLevel, 0.45)
+          : audioLevel
+        : 0,
     keystrokePulse,
     inspectingTrace,
     pill,
