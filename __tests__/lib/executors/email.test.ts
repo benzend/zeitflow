@@ -44,6 +44,7 @@ describe('executeEmail', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    process.env.RESEND_API_KEY = 're_test_key';
     mockResendSend = jest.fn().mockResolvedValue({ error: null });
     (Resend as unknown as jest.Mock).mockImplementation(() => ({
       emails: { send: mockResendSend },
@@ -116,7 +117,7 @@ describe('executeEmail', () => {
     expect(result.success).toBe(false);
     expect(result.error).toBe('Network timeout');
     expect(context.logger.error).toHaveBeenCalledWith(
-      'Email send failed',
+      'Resend send failed',
       expect.objectContaining({ error: 'Network timeout' })
     );
   });

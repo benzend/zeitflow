@@ -15,6 +15,7 @@ type ChainWithStepCount = SelectChain & { stepCount: number };
 import SubscriptionModal from "@/components/SubscriptionCard";
 import VariablesModal from "@/components/VariablesModal";
 import ProfileDropdown from "@/components/ProfileDropdown";
+import AmbientNavLink from "@/components/AmbientNavLink";
 
 // Add loading skeleton components
 const ChainSkeleton = () => (
@@ -434,6 +435,7 @@ export default function Dashboard() {
               <Button href="/dashboard" variant="clear" className="underline hover:text-foreground-light text-lg font-semibold">
                 Dashboard
               </Button>
+              <AmbientNavLink className="!bg-transparent !p-0 hover:text-foreground-light text-lg" />
             </div>
             {dashboardTab === 'workflows' && (
               <Button

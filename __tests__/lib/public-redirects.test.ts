@@ -7,6 +7,7 @@ describe("public path redirects", () => {
       expect.arrayContaining([
         { source: "/docs", destination: "/guides", permanent: true },
         { source: "/changelog", destination: "/release-notes", permanent: true },
+        { source: "/talk", destination: "/ambient", permanent: false },
       ])
     );
   });
