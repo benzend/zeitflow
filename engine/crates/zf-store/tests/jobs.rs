@@ -1,6 +1,9 @@
 //! Store tests run only when DATABASE_URL points at a migrated database.
 
+use tokio::sync::Mutex;
 use zf_store::Store;
+
+static STORE_TEST_LOCK: Mutex<()> = Mutex::const_new(());
 
 fn database_url() -> Option<String> {
     std::env::var("DATABASE_URL")
@@ -43,6 +46,7 @@ async fn claim_uses_skip_locked_and_reaper_requeues() {
     let Some(url) = database_url() else {
         return;
     };
+    let _guard = STORE_TEST_LOCK.lock().await;
     let store = Store::connect(&url).await.expect("connect");
     let execution_id = seed_execution(&store).await;
 
@@ -85,6 +89,7 @@ async fn heartbeat_extends_lock_so_reaper_leaves_live_jobs() {
     let Some(url) = database_url() else {
         return;
     };
+    let _guard = STORE_TEST_LOCK.lock().await;
     let store = Store::connect(&url).await.expect("connect");
     let execution_id = seed_execution(&store).await;
     let job = store.enqueue_job(execution_id).await.expect("enqueue");
@@ -123,6 +128,7 @@ async fn exhausted_jobs_fail_instead_of_looping() {
     let Some(url) = database_url() else {
         return;
     };
+    let _guard = STORE_TEST_LOCK.lock().await;
     let store = Store::connect(&url).await.expect("connect");
     let execution_id = seed_execution(&store).await;
     let job = store.enqueue_job(execution_id).await.expect("enqueue");

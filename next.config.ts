@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
         destination: "/release-notes",
         permanent: true,
       },
+      {
+        source: "/talk",
+        destination: "/ambient",
+        permanent: false,
+      },
     ];
   },
   env: {

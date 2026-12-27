@@ -6,6 +6,7 @@ import { Play, Edit, TrendingUp, Clock, CheckCircle, XCircle, Activity } from 'l
 import { Button } from "@/components/Button";
 import ThemeToggle from "@/components/ThemeToggle";
 import ProfileDropdown from "@/components/ProfileDropdown";
+import AmbientNavLink from "@/components/AmbientNavLink";
 import WorkflowStatsSkeleton from "@/components/WorkflowStatsSkeleton";
 
 interface Workflow {
@@ -162,6 +163,7 @@ export default function WorkflowStatsPage() {
             <Button href="/workflows" variant="tertiary" className="!bg-transparent !p-0 underline hover:text-primary-light text-lg font-semibold">
               Workflows
             </Button>
+            <AmbientNavLink />
           </div>
 
           <div className="flex gap-4 items-center">

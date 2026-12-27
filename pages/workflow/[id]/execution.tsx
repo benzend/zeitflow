@@ -7,6 +7,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { NodeData, Field } from '@/lib/workflow-types';
 import ThemeToggle from '@/components/ThemeToggle';
 import ProfileDropdown from "@/components/ProfileDropdown";
+import AmbientNavLink from "@/components/AmbientNavLink";
 import WorkflowExecutionSkeleton from "@/components/WorkflowExecutionSkeleton";
 
 interface Workflow {
@@ -345,6 +346,7 @@ export default function WorkflowExecutionPage() {
             <Button href="/workflows" variant="tertiary" className="!bg-transparent !p-0 underline hover:text-primary-light text-lg font-semibold">
               Workflows
             </Button>
+            <AmbientNavLink />
           </div>
 
           <div className="flex gap-4 items-center">

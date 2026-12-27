@@ -229,6 +229,11 @@ describe('/api/workflow/[id]', () => {
 
   describe('GET /api/workflow/[id] - Load workflow', () => {
     it('should load workflow with nodes and connections', async () => {
+      // apiHandler resolves the session user first, then the workflow.
+      mockGetServerSession.mockResolvedValue({
+        user: { email: 'test@example.com' }
+      } as never);
+
       mockDb.select.mockReset();
       mockDb.select
         .mockReturnValueOnce(selectLimit([user]) as never)
