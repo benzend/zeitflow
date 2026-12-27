@@ -174,18 +174,26 @@ export default async function handler(
     // Flagged workflows enqueue a job for zf-worker and return immediately.
     // Unflagged workflows keep the synchronous path below unchanged.
     if (shouldEnqueueRustEngine(workflow)) {
-      const [queued] = await db.insert(workflowExecutionsTable).values({
-        workflowId,
-        userId: userId.toString(),
-        status: "queued",
-        engine: "rust",
-        entryNodeId: typeof entryNodeId === "string" ? entryNodeId : null,
-        inputData: JSON.stringify(inputData || {}),
-      }).returning();
+      const queued = await db.transaction(async (tx) => {
+        const [execution] = await tx.insert(workflowExecutionsTable).values({
+          workflowId,
+          userId: userId.toString(),
+          status: "queued",
+          engine: "rust",
+          entryNodeId: typeof entryNodeId === "string" ? entryNodeId : null,
+          inputData: JSON.stringify(inputData || {}),
+        }).returning();
 
-      await db.insert(executionJobsTable).values({
-        executionId: queued.id,
-        status: "queued",
+        if (!execution) {
+          throw new Error("Failed to create workflow execution");
+        }
+
+        await tx.insert(executionJobsTable).values({
+          executionId: execution.id,
+          status: "queued",
+        });
+
+        return execution;
       });
 
       return res.status(202).json({

@@ -41,6 +41,8 @@ function createMockContext(overrides?: Partial<ExecutionContext>): ExecutionCont
 
 describe('executeEmail', () => {
   let mockResendSend: jest.Mock;
+  const originalApiKey = process.env.RESEND_API_KEY;
+  const originalFrom = process.env.RESEND_FROM_EMAIL;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -49,6 +51,19 @@ describe('executeEmail', () => {
     (Resend as unknown as jest.Mock).mockImplementation(() => ({
       emails: { send: mockResendSend },
     }));
+  });
+
+  afterAll(() => {
+    if (originalApiKey === undefined) {
+      delete process.env.RESEND_API_KEY;
+    } else {
+      process.env.RESEND_API_KEY = originalApiKey;
+    }
+    if (originalFrom === undefined) {
+      delete process.env.RESEND_FROM_EMAIL;
+    } else {
+      process.env.RESEND_FROM_EMAIL = originalFrom;
+    }
   });
 
   it('sends email successfully', async () => {

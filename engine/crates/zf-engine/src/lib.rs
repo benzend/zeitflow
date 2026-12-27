@@ -187,6 +187,12 @@ impl Engine {
                     return Ok(NodeResult::Continue);
                 }
                 "paused" => return Ok(NodeResult::Paused),
+                "delivery_uncertain" => {
+                    let message = existing.error.clone().unwrap_or_else(|| {
+                        format!("step {} delivery is uncertain; not retried", node.id)
+                    });
+                    return Err(ExecError::Failed(message));
+                }
                 "running" => {
                     let connector = self.connector_for(&node.node_type);
                     if connector.side_effects() == SideEffectClass::External {
@@ -195,7 +201,7 @@ impl Engine {
                             node.id
                         );
                         self.store
-                            .finish_step(existing.id, "failed", None, Some(&message))
+                            .finish_step(existing.id, "delivery_uncertain", None, Some(&message))
                             .await?;
                         return Err(ExecError::Failed(message));
                     }
@@ -287,7 +293,7 @@ impl Engine {
             }
             Err(ConnectorError::UncertainDelivery(message)) => {
                 self.store
-                    .finish_step(step.id, "failed", None, Some(&message))
+                    .finish_step(step.id, "delivery_uncertain", None, Some(&message))
                     .await?;
                 warn!(node_id = %node.id, "uncertain delivery; not retrying");
                 Err(ExecError::Failed(message))

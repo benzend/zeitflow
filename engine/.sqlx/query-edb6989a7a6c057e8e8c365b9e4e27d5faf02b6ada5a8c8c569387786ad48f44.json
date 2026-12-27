@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE execution_jobs\n            SET status = CASE\n                    WHEN attempts >= max_attempts THEN 'failed'\n                    ELSE 'queued'\n                END,\n                locked_by = NULL,\n                locked_at = NULL,\n                last_error = CASE\n                    WHEN attempts >= max_attempts THEN 'max attempts exceeded'\n                    ELSE 'stale lock reaped'\n                END\n            WHERE status = 'running'\n              AND locked_at IS NOT NULL\n              AND locked_at < $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamp"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "edb6989a7a6c057e8e8c365b9e4e27d5faf02b6ada5a8c8c569387786ad48f44"
+}

@@ -14,6 +14,7 @@ const mockInsert = jest.fn();
 const mockUpdate = jest.fn();
 const mockUpdateSet = jest.fn();
 const mockUpdateWhere = jest.fn();
+const mockTransaction = jest.fn();
 
 jest.mock('next-auth/next', () => ({
   getServerSession: (...args: unknown[]) => mockGetServerSession(...args),
@@ -28,6 +29,7 @@ jest.mock('@/lib/db', () => ({
     select: (...args: unknown[]) => mockSelect(...args),
     insert: (...args: unknown[]) => mockInsert(...args),
     update: (...args: unknown[]) => mockUpdate(...args),
+    transaction: (...args: unknown[]) => mockTransaction(...args),
   },
 }));
 
@@ -38,6 +40,7 @@ jest.mock('@/schema', () => ({
   workflowExecutionsTable: { name: 'workflow_executions' },
   usersTable: { name: 'users' },
   slackBotsTable: { name: 'slack_bots' },
+  executionJobsTable: { name: 'execution_jobs' },
 }));
 
 jest.mock('drizzle-orm', () => ({
@@ -317,5 +320,67 @@ describe('/api/workflow/[id]/execute', () => {
     expect(res._getStatusCode()).toBe(404);
     expect(mockInsert).not.toHaveBeenCalled();
     expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it('enqueues a Rust execution and job in one transaction', async () => {
+    mockGetServerSession.mockResolvedValue({
+      user: { email: 'test@example.com' },
+    });
+    mockSelect
+      .mockReturnValueOnce(selectResult([
+        {
+          id: 'entry-1',
+          type: 'entry',
+          label: 'Form',
+          entryType: 'form',
+          config: '{}',
+        },
+      ]))
+      .mockReturnValueOnce(selectResult([{ ...workflow, engine: 'rust' }]))
+      .mockReturnValueOnce(selectResult([user]))
+      .mockReturnValueOnce(selectResult([]));
+
+    const inserted: unknown[] = [];
+    mockTransaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
+      const tx = {
+        insert: jest.fn(() => ({
+          values: jest.fn((values: unknown) => {
+            inserted.push(values);
+            return {
+              returning: jest.fn().mockResolvedValue([{ id: 101 }]),
+            };
+          }),
+        })),
+      };
+      return callback(tx);
+    });
+
+    const { req, res } = createMocks<NextApiRequest, NextApiResponse>({
+      method: 'POST',
+      query: { id: '42' },
+      body: { inputData: { name: 'Ada' } },
+    });
+
+    await handler(req, res);
+
+    expect(res._getStatusCode()).toBe(202);
+    expect(res._getJSONData()).toEqual({
+      success: true,
+      executionId: 101,
+      status: 'queued',
+    });
+    expect(mockTransaction).toHaveBeenCalledTimes(1);
+    expect(mockInsert).not.toHaveBeenCalled();
+    expect(inserted).toEqual([
+      expect.objectContaining({
+        workflowId: 42,
+        status: 'queued',
+        engine: 'rust',
+      }),
+      expect.objectContaining({
+        executionId: 101,
+        status: 'queued',
+      }),
+    ]);
   });
 });

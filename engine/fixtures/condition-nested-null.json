@@ -1,0 +1,16 @@
+{
+  "name": "condition-nested-null",
+  "description": "Condition nodes use lib/integrations/executor.ts substitution. A nested null keeps the original {{placeholder}} instead of becoming an empty string.",
+  "template": "X{{ticket.status}}Y",
+  "variables": {
+    "ticket": {
+      "status": null
+    }
+  },
+  "executor": "X{{ticket.status}}Y",
+  "directNullTemplate": "{{status}}",
+  "directNullVariables": {
+    "status": null
+  },
+  "directNullExecutor": ""
+}

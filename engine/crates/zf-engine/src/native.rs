@@ -193,7 +193,16 @@ fn substitute_integration(template: &str, variables: &Value) -> String {
         };
         let raw_key = &after[..end];
         let placeholder = format!("{{{{{raw_key}}}}}");
-        match lookup_integration(variables, raw_key.trim()) {
+        let trimmed_key = raw_key.trim();
+        match lookup_integration(variables, trimmed_key) {
+            // Nested nulls stay as the original placeholder, matching
+            // lib/integrations/executor.ts. Direct keys that are null still
+            // coerce to an empty string.
+            Some(Value::Null)
+                if trimmed_key.contains('.') && variables.get(trimmed_key).is_none() =>
+            {
+                out.push_str(&placeholder);
+            }
             Some(value) => out.push_str(&integration_coerce(&value)),
             None => out.push_str(&placeholder),
         }
@@ -242,5 +251,33 @@ mod tests {
             substitute_integration("Hello {{ticket.name}} {{missing}}", &vars),
             "Hello Ada {{missing}}"
         );
+    }
+
+    #[test]
+    fn nested_null_keeps_placeholder_like_node_executor() {
+        let vars = json!({"a": {"b": null}, "direct": null});
+        assert_eq!(
+            substitute_integration("X{{a.b}}Y", &vars),
+            "X{{a.b}}Y",
+            "nested null must keep the placeholder"
+        );
+        assert_eq!(
+            substitute_integration("{{direct}}", &vars),
+            "",
+            "direct null keys still coerce to empty"
+        );
+        // A dotted own key is a direct match in the Node executor, so null
+        // becomes empty rather than the nested-null placeholder path.
+        let dotted = json!({"a.b": null});
+        assert_eq!(substitute_integration("{{a.b}}", &dotted), "");
+    }
+
+    #[test]
+    fn nested_null_condition_equals_placeholder_literal() {
+        let vars = json!({"ticket": {"status": null}});
+        let left = substitute_integration("{{ticket.status}}", &vars);
+        assert_eq!(left, "{{ticket.status}}");
+        assert!(evaluate("equals", &left, "{{ticket.status}}"));
+        assert!(!evaluate("is_empty", &left, ""));
     }
 }

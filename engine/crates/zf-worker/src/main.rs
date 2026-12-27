@@ -16,6 +16,7 @@ use zf_store::Store;
 #[tokio::main]
 async fn main() {
     tracing_subscriber::fmt()
+        .with_timer(tracing_subscriber::fmt::time::ChronoUtc::rfc_3339())
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
                 .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
@@ -42,6 +43,7 @@ async fn run() -> Result<(), String> {
     let poll_ms = env_u64("ZF_POLL_MS", 1000);
     let lock_timeout_secs = env_u64("ZF_LOCK_TIMEOUT_SECS", 300);
     let reap_every_ms = env_u64("ZF_REAP_MS", 15_000);
+    let heartbeat_secs = env_u64("ZF_HEARTBEAT_SECS", (lock_timeout_secs / 3).max(10));
 
     let store = Store::connect(&database_url)
         .await
@@ -85,12 +87,33 @@ async fn run() -> Result<(), String> {
             continue;
         };
 
+        if job.attempts > job.max_attempts {
+            warn!(
+                job_id = job.id,
+                attempts = job.attempts,
+                max_attempts = job.max_attempts,
+                "job exceeded max attempts"
+            );
+            if let Err(err) = store
+                .finish_job(job.id, "failed", Some("max attempts exceeded"))
+                .await
+            {
+                error!(%err, job_id = job.id, "failed to mark exhausted job");
+            }
+            continue;
+        }
+
         info!(
             job_id = job.id,
             execution_id = job.execution_id,
             "claimed job"
         );
-        match engine.run_execution(job.execution_id).await {
+
+        let heartbeat = spawn_heartbeat(store.clone(), job.id, worker_id.clone(), heartbeat_secs);
+        let outcome = engine.run_execution(job.execution_id).await;
+        heartbeat.abort();
+
+        match outcome {
             Ok(RunOutcome::Completed) | Ok(RunOutcome::PausedForReview) => {
                 if let Err(err) = store.finish_job(job.id, "done", None).await {
                     error!(%err, job_id = job.id, "failed to mark job done");
@@ -112,6 +135,29 @@ async fn run() -> Result<(), String> {
             }
         }
     }
+}
+
+fn spawn_heartbeat(
+    store: Store,
+    job_id: i32,
+    worker_id: String,
+    heartbeat_secs: u64,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(Duration::from_secs(heartbeat_secs.max(1)));
+        interval.tick().await;
+        loop {
+            interval.tick().await;
+            match store.heartbeat_job(job_id, &worker_id).await {
+                Ok(true) => {}
+                Ok(false) => {
+                    warn!(job_id, "heartbeat lost job lock");
+                    break;
+                }
+                Err(err) => warn!(%err, job_id, "heartbeat failed"),
+            }
+        }
+    })
 }
 
 fn env_u64(name: &str, default: u64) -> u64 {

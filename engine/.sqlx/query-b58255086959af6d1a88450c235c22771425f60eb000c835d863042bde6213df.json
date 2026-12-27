@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE execution_jobs\n            SET status = 'failed',\n                last_error = COALESCE(last_error, 'max attempts exceeded'),\n                locked_by = NULL,\n                locked_at = NULL\n            WHERE status = 'queued'\n              AND attempts >= max_attempts\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "b58255086959af6d1a88450c235c22771425f60eb000c835d863042bde6213df"
+}

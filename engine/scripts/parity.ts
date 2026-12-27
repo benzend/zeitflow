@@ -232,8 +232,52 @@ async function assertDiscrepancies(): Promise<void> {
   }
 }
 
+async function assertConditionNestedNull(): Promise<void> {
+  process.env.DATABASE_URL ||= "postgres://parity:parity@127.0.0.1:1/parity";
+  const fixturePath = path.join(engineDir, "fixtures", "condition-nested-null.json");
+  const fixture = JSON.parse(readFileSync(fixturePath, "utf8")) as {
+    template: string;
+    variables: Record<string, unknown>;
+    executor: string;
+    directNullTemplate: string;
+    directNullVariables: Record<string, unknown>;
+    directNullExecutor: string;
+  };
+  const executorModule = await import("../../lib/integrations/executor");
+  const nested = executorModule.substituteVariables(fixture.template, fixture.variables);
+  if (nested !== fixture.executor) {
+    throw new Error(
+      `condition nested-null: executor.ts produced ${JSON.stringify(nested)}, expected ${JSON.stringify(fixture.executor)}`,
+    );
+  }
+  const direct = executorModule.substituteVariables(
+    fixture.directNullTemplate,
+    fixture.directNullVariables,
+  );
+  if (direct !== fixture.directNullExecutor) {
+    throw new Error(
+      `condition direct-null: executor.ts produced ${JSON.stringify(direct)}, expected ${JSON.stringify(fixture.directNullExecutor)}`,
+    );
+  }
+
+  const cargo = spawnSync(
+    "cargo",
+    ["test", "--quiet", "-p", "zf-engine", "nested_null", "--", "--nocapture"],
+    { cwd: engineDir, encoding: "utf8" },
+  );
+  if (cargo.error) {
+    throw cargo.error;
+  }
+  if (cargo.status !== 0) {
+    throw new Error(
+      `native nested-null parity tests failed\n${cargo.stdout}\n${cargo.stderr}`,
+    );
+  }
+}
+
 async function main(): Promise<void> {
   await assertDiscrepancies();
+  await assertConditionNestedNull();
 
   const files = readdirSync(fixturesDir)
     .filter((file) => file.endsWith(".json") && !file.startsWith("_"))

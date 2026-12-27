@@ -15,7 +15,7 @@ path = "src/main.rs"
 chrono = { version = "0.4", features = ["clock"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time"] }
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "chrono"] }
 zf-connector-api = { version = "0.1.0", path = "../zf-connector-api" }
 zf-connector-node = { version = "0.1.0", path = "../zf-connector-node" }
 zf-engine = { version = "0.1.0", path = "../zf-engine" }
