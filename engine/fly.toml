@@ -1,0 +1,29 @@
+# Always-on background worker for zf-worker. No public HTTP service: the
+# process polls Neon Postgres with SKIP LOCKED and calls back into the
+# Next.js app on Vercel.
+#
+# Deploy from this directory:
+#   fly deploy
+#
+# See engine/README.md for app creation, secrets, and rollback.
+
+app = "zeitflow-zf-worker"
+primary_region = "iad"
+
+kill_signal = "SIGTERM"
+# Covers the 55s node-callback timeout plus persist. Jobs still running after
+# this window are SIGKILLed; heartbeats stop and the reaper requeues them.
+kill_timeout = 60
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  RUST_LOG = "info"
+
+# Intentionally no [http_service] or [[services]]. Fly Proxy autostop only
+# applies to machines attached to a service, so this worker stays running.
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
