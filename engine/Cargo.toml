@@ -7,6 +7,8 @@ members = [
     "crates/zf-connector-api",
     "crates/zf-engine",
     "crates/zf-connector-node",
+    "crates/zf-connector-http",
+    "crates/zf-connector-ai",
     "crates/zf-worker",
 ]
 

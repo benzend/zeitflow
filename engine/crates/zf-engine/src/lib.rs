@@ -6,10 +6,14 @@
 
 mod error;
 mod native;
+mod registry;
+mod secrets;
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use registry::is_builtin_native;
+use secrets::{collect_secrets, decrypt_config_secrets};
 use serde_json::{Map, Value, json};
 use tracing::{info, warn};
 use zf_connector_api::{
@@ -21,6 +25,7 @@ use zf_store::{StepRow, Store, parse_json_text};
 
 pub use error::ExecError;
 pub use native::{ConditionConnector, EntryConnector, ReviewConnector};
+pub use registry::{native_connectors_enabled, native_connectors_enabled_from};
 
 pub struct Engine {
     store: Store,
@@ -222,6 +227,14 @@ impl Engine {
                 .map_err(ExecError::Failed)?;
 
         let connector = self.connector_for(&node.node_type);
+        let native_io = !is_builtin_native(&node.node_type)
+            && native_connectors_enabled()
+            && self.connectors.contains_key(&node.node_type);
+        let exec_cfg = if native_io {
+            decrypt_config_secrets(&parsed).map_err(ExecError::Failed)?
+        } else {
+            parsed.clone()
+        };
         let attempt = self
             .store
             .latest_step(execution_id, &node.id)
@@ -257,11 +270,15 @@ impl Engine {
             entry_type: node.entry_type.clone(),
             input_data: input_data.clone(),
             variables: available,
-            secrets: Default::default(),
+            secrets: if native_io {
+                collect_secrets(&exec_cfg)
+            } else {
+                Default::default()
+            },
             idempotency_key: idempotency_key.clone(),
         };
 
-        let result = connector.execute(&ctx, parsed).await;
+        let result = connector.execute(&ctx, exec_cfg).await;
         match result {
             Ok(output) if output.pause_for_review => {
                 self.store
@@ -326,10 +343,12 @@ impl Engine {
     }
 
     fn connector_for(&self, node_type: &str) -> Arc<dyn Connector> {
-        self.connectors
-            .get(node_type)
-            .cloned()
-            .unwrap_or_else(|| self.fallback.clone())
+        registry::lookup_connector(
+            &self.connectors,
+            &self.fallback,
+            node_type,
+            native_connectors_enabled(),
+        )
     }
 }
 

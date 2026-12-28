@@ -1,12 +1,12 @@
-//! Native Stage 1 connectors: `entry` and `condition`. Everything else goes
-//! through the Next.js callback until 1c.
+//! Native Stage 1 connectors: `entry`, `condition`, and `review`.
+//! Milestone 1c registers `http_request` and `ai` from their own crates.
 
 use async_trait::async_trait;
 use serde_json::{Map, Value, json};
 use zf_connector_api::{
     Connector, ConnectorError, ConnectorOutput, ExecutionContext, OutputField, SideEffectClass,
 };
-use zf_core::apply_entry_output;
+use zf_core::{apply_entry_output, substitute_integration_variables};
 
 pub struct EntryConnector;
 
@@ -103,8 +103,8 @@ impl Connector for ConditionConnector {
         // which keeps a missing placeholder. Match that, not the AI-prompt
         // substituter in zf-core.
         let variables = Value::Object(ctx.variables.clone());
-        let left = substitute_integration(left_raw, &variables);
-        let right = substitute_integration(right_raw, &variables);
+        let left = substitute_integration_variables(left_raw, &variables);
+        let right = substitute_integration_variables(right_raw, &variables);
         let result = evaluate(operator, &left, &right);
         Ok(ConnectorOutput::ok(json!({
             "success": true,
@@ -177,62 +177,6 @@ fn evaluate(operator: &str, left_value: &str, right_value: &str) -> bool {
     }
 }
 
-/// `substituteVariables` from `lib/integrations/executor.ts`.
-fn substitute_integration(template: &str, variables: &Value) -> String {
-    if template.is_empty() {
-        return template.to_string();
-    }
-    let mut out = String::new();
-    let mut rest = template;
-    while let Some(start) = rest.find("{{") {
-        out.push_str(&rest[..start]);
-        let after = &rest[start + 2..];
-        let Some(end) = after.find("}}") else {
-            out.push_str(&rest[start..]);
-            return out;
-        };
-        let raw_key = &after[..end];
-        let placeholder = format!("{{{{{raw_key}}}}}");
-        let trimmed_key = raw_key.trim();
-        match lookup_integration(variables, trimmed_key) {
-            // Nested nulls stay as the original placeholder, matching
-            // lib/integrations/executor.ts. Direct keys that are null still
-            // coerce to an empty string.
-            Some(Value::Null)
-                if trimmed_key.contains('.') && variables.get(trimmed_key).is_none() =>
-            {
-                out.push_str(&placeholder);
-            }
-            Some(value) => out.push_str(&integration_coerce(&value)),
-            None => out.push_str(&placeholder),
-        }
-        rest = &after[end + 2..];
-    }
-    out.push_str(rest);
-    out
-}
-
-fn lookup_integration(variables: &Value, key: &str) -> Option<Value> {
-    if let Some(direct) = variables.get(key) {
-        return Some(direct.clone());
-    }
-    let mut current = variables;
-    for part in key.split('.') {
-        current = current.get(part)?;
-    }
-    Some(current.clone())
-}
-
-fn integration_coerce(value: &Value) -> String {
-    match value {
-        Value::Null => String::new(),
-        Value::Object(_) | Value::Array(_) => serde_json::to_string(value).unwrap_or_default(),
-        Value::String(text) => text.clone(),
-        Value::Bool(flag) => flag.to_string(),
-        Value::Number(number) => number.to_string(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -245,37 +189,9 @@ mod tests {
     }
 
     #[test]
-    fn integration_substituter_keeps_missing_placeholders() {
-        let vars = json!({"ticket": {"name": "Ada"}});
-        assert_eq!(
-            substitute_integration("Hello {{ticket.name}} {{missing}}", &vars),
-            "Hello Ada {{missing}}"
-        );
-    }
-
-    #[test]
-    fn nested_null_keeps_placeholder_like_node_executor() {
-        let vars = json!({"a": {"b": null}, "direct": null});
-        assert_eq!(
-            substitute_integration("X{{a.b}}Y", &vars),
-            "X{{a.b}}Y",
-            "nested null must keep the placeholder"
-        );
-        assert_eq!(
-            substitute_integration("{{direct}}", &vars),
-            "",
-            "direct null keys still coerce to empty"
-        );
-        // A dotted own key is a direct match in the Node executor, so null
-        // becomes empty rather than the nested-null placeholder path.
-        let dotted = json!({"a.b": null});
-        assert_eq!(substitute_integration("{{a.b}}", &dotted), "");
-    }
-
-    #[test]
     fn nested_null_condition_equals_placeholder_literal() {
         let vars = json!({"ticket": {"status": null}});
-        let left = substitute_integration("{{ticket.status}}", &vars);
+        let left = substitute_integration_variables("{{ticket.status}}", &vars);
         assert_eq!(left, "{{ticket.status}}");
         assert!(evaluate("equals", &left, "{{ticket.status}}"));
         assert!(!evaluate("is_empty", &left, ""));
