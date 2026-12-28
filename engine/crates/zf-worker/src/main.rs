@@ -54,10 +54,14 @@ async fn run() -> Result<(), String> {
 
     info!(%worker_id, "zf-worker started");
 
+    let shutdown = shutdown_signal();
+    tokio::pin!(shutdown);
+
     let mut last_reap = tokio::time::Instant::now();
     loop {
         tokio::select! {
-            _ = tokio::signal::ctrl_c() => {
+            result = &mut shutdown => {
+                result?;
                 info!("shutting down");
                 return Ok(());
             }
@@ -165,4 +169,35 @@ fn env_u64(name: &str, default: u64) -> u64 {
         .ok()
         .and_then(|value| value.parse().ok())
         .unwrap_or(default)
+}
+
+/// Wait for Ctrl+C (`SIGINT`) or, on Unix, `SIGTERM`.
+///
+/// Fly.io sends `SIGTERM` on deploy and machine stop. The poll loop holds this
+/// future across iterations so a signal that arrives while a job is running is
+/// observed as soon as that job finishes, instead of killing the process.
+async fn shutdown_signal() -> Result<(), String> {
+    #[cfg(unix)]
+    {
+        let mut sigterm = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+            .map_err(|err| format!("failed to listen for SIGTERM: {err}"))?;
+        tokio::select! {
+            result = tokio::signal::ctrl_c() => {
+                result.map_err(|err| format!("failed to listen for SIGINT: {err}"))?;
+            }
+            received = sigterm.recv() => {
+                if received.is_none() {
+                    return Err("SIGTERM listener closed".to_string());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[cfg(not(unix))]
+    {
+        tokio::signal::ctrl_c()
+            .await
+            .map_err(|err| format!("failed to listen for ctrl_c: {err}"))
+    }
 }

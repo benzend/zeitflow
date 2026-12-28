@@ -46,6 +46,66 @@ pnpm export-fixtures
 
 `pnpm parity` runs every handwritten fixture through `lib/workflow-engine.ts` and through `zf-parity`, and fails if validation, execution order, collected variables, or substituted configs differ.
 
+## Fly.io (`zf-worker`)
+
+The Next.js app stays on Vercel. `zf-worker` runs as a small always-on Fly.io machine (`shared-cpu-1x`, 256MB). It has no public ports: it polls Neon with `SKIP LOCKED` and POSTs node callbacks to Vercel. Drizzle on Vercel owns migrations; the worker image does not run them. `workflows.engine` stays `'node'` until you flip a specific row.
+
+Config lives in `engine/` so the Vercel app at the repo root is not the Docker context:
+
+| File | Role |
+| --- | --- |
+| `engine/Dockerfile` | Multi-stage release build of `zf-worker` (`SQLX_OFFLINE=true`) |
+| `engine/.dockerignore` | Keeps `target/`, fixtures, and docs out of the image |
+| `engine/fly.toml` | Always-on worker, `SIGTERM`, 60s kill timeout |
+
+`primary_region` is `iad`. Change it in `engine/fly.toml` if Neon is elsewhere.
+
+### Secrets and env
+
+Fly.io secrets (`fly secrets set`):
+
+- `DATABASE_URL_UNPOOLED` — Neon **direct** (unpooled) URL. The worker holds a session for `SKIP LOCKED`; do not use the pooler URL.
+- `ZF_INTERNAL_SECRET` — HMAC secret shared with Vercel.
+- `ZF_CALLBACK_URL` — `https://www.zeitflow.io/api/internal/execute-node`. Use the canonical **www** host. Apex `https://zeitflow.io` 307-redirects to www, and a redirected POST can drop the signed body.
+
+Vercel production env:
+
+- `ZF_INTERNAL_SECRET` — same value as Fly.io.
+- `DATABASE_URL_UNPOOLED` — direct URL for production Drizzle migrations (`scripts/migrate-on-vercel-prod.ts`).
+
+Leave `ZF_ENGINE_KILL_SWITCH` unset (or not `1`/`true`) while testing. Do not set any workflow to `engine = 'rust'` until the worker is healthy.
+
+### Deploy
+
+```bash
+fly apps create zeitflow-zf-worker
+
+fly secrets set -a zeitflow-zf-worker \
+  DATABASE_URL_UNPOOLED='postgres://…neon.tech/…?sslmode=require' \
+  ZF_INTERNAL_SECRET='…' \
+  ZF_CALLBACK_URL='https://www.zeitflow.io/api/internal/execute-node'
+
+cd engine && fly deploy
+
+fly logs -a zeitflow-zf-worker
+```
+
+Local image check (optional): `docker build -t zf-worker engine`
+
+### Cut over one workflow, then roll back
+
+After logs show `zf-worker started`, point a single test workflow at the Rust engine:
+
+```sql
+UPDATE workflows SET engine = 'rust' WHERE id = <workflow_id>;
+```
+
+Run that workflow and confirm the execution completes. To send **all** traffic back to the Node engine without waiting for a SQL rollback:
+
+1. Set `ZF_ENGINE_KILL_SWITCH=1` on Vercel (production) and redeploy. `shouldEnqueueRustEngine` then returns false even when `workflows.engine = 'rust'`.
+2. Optionally `UPDATE workflows SET engine = 'node' WHERE id = <workflow_id>;`
+3. `fly scale count 0 -a zeitflow-zf-worker` if the worker itself should stop.
+
 ## Fixture export
 
 `scripts/export-workflow-fixtures.ts` is read-only. It sets the Postgres session to `READ ONLY`, starts `BEGIN READ ONLY`, and only sends `SELECT`. Use a Neon read-only role anyway.
