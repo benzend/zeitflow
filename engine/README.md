@@ -12,8 +12,10 @@ The pure TypeScript the API uses lives in `lib/workflow-engine.ts`. `zf-core` is
 | `crates/zf-parity` | Reads a fixture directory and prints replay JSON. Used by the harness. |
 | `crates/zf-store` | sqlx repositories for workflows, executions, jobs, and steps. |
 | `crates/zf-connector-api` | `Connector` trait. Secrets are passed in. No UI types. |
-| `crates/zf-engine` | Step-by-step executor. Persists each step, retries safe steps, pauses for review. |
+| `crates/zf-engine` | Step-by-step executor. Persists each step, retries safe steps, pauses for review. Native connector registry and 1c kill switch. |
 | `crates/zf-connector-node` | HMAC callback into Next.js for node types that are not native yet. |
+| `crates/zf-connector-http` | Native `http_request` executor. Matches `lib/integrations/executors/http-request.ts`. |
+| `crates/zf-connector-ai` | Native `ai` executor. OpenRouter chat completions, matching `lib/openrouter.ts`. |
 | `crates/zf-worker` | Claims jobs with `SKIP LOCKED`, runs the engine, reaps stale locks. |
 | `fixtures/handwritten` | Synthetic workflows committed for CI. No user data. |
 | `fixtures/exported` | Gitignored output of the read-only DB dump. Do not commit. |
@@ -35,7 +37,9 @@ cargo run -p zf-parity -- fixtures/handwritten
 DATABASE_URL_UNPOOLED=postgres://... ZF_INTERNAL_SECRET=... cargo run -p zf-worker
 ```
 
-`entry`, `condition`, and `review` run natively. Every other node type is posted to `/api/internal/execute-node`. Condition substitution follows `lib/integrations/executor.ts` (missing placeholders stay), which is what live condition nodes do today. AI prompts still follow the execute.ts substituter in `zf-core`.
+`entry`, `condition`, and `review` run natively. Milestone 1c also runs `http_request` and `ai` natively in `zf-worker`. Every other node type is posted to `/api/internal/execute-node`. Condition and HTTP substitution follow `lib/integrations/executor.ts` (missing placeholders stay). AI prompts follow the execute.ts substituter in `zf-core`.
+
+Set `ZF_NATIVE_CONNECTORS=0` to send `http_request` and `ai` back through the Node callback without changing application code. `entry`, `condition`, and `review` stay native. Workflows still default to `engine = 'node'`.
 
 From the repo root:
 
@@ -45,6 +49,25 @@ pnpm export-fixtures
 ```
 
 `pnpm parity` runs every handwritten fixture through `lib/workflow-engine.ts` and through `zf-parity`, and fails if validation, execution order, collected variables, or substituted configs differ.
+
+## Worker runtime env
+
+`zf-worker` needs these in addition to the database URL:
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL_UNPOOLED` | yes (or `DATABASE_URL`) | Direct Postgres URL. Drizzle owns migrations. |
+| `ZF_INTERNAL_SECRET` | yes | HMAC secret for `/api/internal/execute-node`. |
+| `ZF_CALLBACK_URL` | no | Defaults to `http://localhost:3000/api/internal/execute-node`. |
+| `ZF_NATIVE_CONNECTORS` | no | Default on. Set `0` / `false` to route `http_request` and `ai` through the Node callback. |
+| `ENCRYPTION_KEY` | when configs are encrypted | 64-char hex key. Native HTTP decrypts `authValue` the same way `decryptConfigSecrets` does. |
+| `OPENROUTER_API_KEY` | for native `ai` | Same key the Next.js app uses. A missing key fails the AI step with `OPENROUTER_API_KEY is not set`; the worker still starts. |
+| `OPENROUTER_BASE_URL` | no | Defaults to `https://openrouter.ai/api/v1`. Tests point this at a local mock. |
+| `ZF_HTTP_TIMEOUT_SECS` | no | Native HTTP client timeout. Default `300`. |
+| `ZF_AI_TIMEOUT_SECS` | no | Native OpenRouter client timeout. Default `300`. |
+| `ZF_WORKER_ID`, `ZF_POLL_MS`, `ZF_LOCK_TIMEOUT_SECS`, `ZF_REAP_MS`, `ZF_HEARTBEAT_SECS` | no | Worker identity and lock timing. |
+
+Native HTTP matches Node: method, URL (query string included), JSON headers, body on POST/PUT/PATCH, bearer/basic/API-key auth, JSON response parsing, and 4xx/5xx still succeed with `status: "error"`. Node's HTTP executor does not apply SSRF checks; the native connector does not add any.
 
 ## Fixture export
 

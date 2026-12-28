@@ -15,6 +15,7 @@ mod jsonutil;
 mod label;
 mod replay;
 mod substitute;
+mod substitute_integration;
 mod types;
 pub mod variables;
 
@@ -22,5 +23,6 @@ pub use error::EngineError;
 pub use label::label_to_variable_name;
 pub use replay::replay;
 pub use substitute::{substitute_tree, substitute_variables};
+pub use substitute_integration::substitute_integration_variables;
 pub use types::{ReplayInput, ReplayResult, WorkflowConnection, WorkflowNode};
 pub use variables::{apply_entry_output, collect_available_variables, parse_config};

@@ -1,0 +1,23 @@
+[package]
+name = "zf-connector-http"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+description = "Native HTTP request connector matching lib/integrations/executors/http-request.ts"
+
+[dependencies]
+async-trait = "0.1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+tracing = "0.1"
+zf-connector-api = { version = "0.1.0", path = "../zf-connector-api" }
+zf-core = { version = "0.1.0", path = "../zf-core" }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util", "sync"] }
+
+[lints]
+workspace = true

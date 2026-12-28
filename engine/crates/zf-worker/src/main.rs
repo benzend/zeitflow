@@ -9,8 +9,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use tracing::{error, info, warn};
+use zf_connector_ai::AiConnector;
+use zf_connector_http::HttpRequestConnector;
 use zf_connector_node::NodeCallbackConnector;
-use zf_engine::{Engine, RunOutcome};
+use zf_engine::{Engine, RunOutcome, native_connectors_enabled};
 use zf_store::Store;
 
 #[tokio::main]
@@ -50,7 +52,17 @@ async fn run() -> Result<(), String> {
         .map_err(|err| err.to_string())?;
     let fallback =
         NodeCallbackConnector::new(callback_url, secret).map_err(|err| err.to_string())?;
-    let engine = Engine::new(store.clone(), Arc::new(fallback));
+    let mut engine = Engine::new(store.clone(), Arc::new(fallback));
+    engine.register(Arc::new(
+        HttpRequestConnector::from_env().map_err(|err| err.to_string())?,
+    ));
+    engine.register(Arc::new(
+        AiConnector::from_env().map_err(|err| err.to_string())?,
+    ));
+    info!(
+        native_connectors = native_connectors_enabled(),
+        "registered native http_request and ai connectors"
+    );
 
     info!(%worker_id, "zf-worker started");
 
